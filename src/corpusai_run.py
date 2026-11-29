@@ -11,7 +11,6 @@ Executes baseline and incremental crawls for web portals with:
 
 import argparse
 import datetime
-import hashlib
 import json
 import logging
 from pathlib import Path
@@ -497,7 +496,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                         conn=conn,
                     )
                     for a_url in art_urls:
-                        u_hash = hashlib.sha256(a_url.encode("utf-8")).hexdigest()
+                        from src.utils.crypto import sha256_bytes
+                        u_hash = sha256_bytes(a_url.encode("utf-8"))
                         state_repo.upsert_discovered_url(
                             portal_id=args.portal,
                             url_hash=u_hash,
@@ -517,7 +517,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             # Durable boundary: persist article state update immediately
             try:
                 now_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-                u_hash = hashlib.sha256(article_url.encode("utf-8")).hexdigest()
+                from src.utils.crypto import sha256_bytes
+                u_hash = sha256_bytes(article_url.encode("utf-8"))
                 with state_db.transaction() as conn:
                     state_repo.upsert_article_state(
                         portal_id=args.portal,
@@ -637,8 +638,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                 )
 
             # 15c. Discovered URLs and Article states
+            from src.utils.crypto import sha256_bytes
             for art_url, a_state in portal_state.articles.items():
-                url_h = hashlib.sha256(art_url.encode("utf-8")).hexdigest()
+                url_h = sha256_bytes(art_url.encode("utf-8"))
                 first_seen = a_state.first_seen_run_id or run_id
                 last_seen = a_state.last_seen_run_id or run_id
                 seen_time = a_state.last_captured_at or portal_state.captured_at
@@ -822,7 +824,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 pkg_checksum = None
                 chk_file = Path(pkg_dir) / "checksums.sha256"
                 if chk_file.exists():
-                    pkg_checksum = hashlib.sha256(chk_file.read_bytes()).hexdigest()
+                    from src.utils.crypto import sha256_file
+                    pkg_checksum = sha256_file(chk_file)
 
                 state_repo.upsert_package(
                     portal_id=args.portal,
