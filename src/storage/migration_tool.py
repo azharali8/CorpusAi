@@ -129,9 +129,9 @@ class StateMigrationTool:
                 page_count += 1
 
             # 3. Articles
+            from src.utils.crypto import sha256_bytes
             for can_url, a_state in state.articles.items():
-                import hashlib
-                url_hash = hashlib.sha256(can_url.encode("utf-8")).hexdigest()
+                url_hash = sha256_bytes(can_url.encode("utf-8"))
                 self.repo.upsert_article_state(
                     portal_id=portal_id,
                     url_hash=url_hash,
@@ -319,9 +319,9 @@ class StateMigrationTool:
         if not registry_path.exists():
             raise FileNotFoundError(f"Deposit registry not found: {registry_path}")
 
-        import hashlib
+        from src.utils.crypto import sha256_bytes
         source_bytes = registry_path.read_bytes()
-        source_sha256 = hashlib.sha256(source_bytes).hexdigest()
+        source_sha256 = sha256_bytes(source_bytes)
         migration_id = f"deposit_registry:{portal_id}"
 
         # 1. Source backup if requested and not in dry_run

@@ -691,8 +691,8 @@ class CorpusAIRepository:
         Returns the resolved status string ('CONVERGED', 'FAILED', or 'MANUAL_REVIEW_REQUIRED').
         """
         from pathlib import Path
-        import hashlib
         from src.archive_package import PackageVerifier
+        from src.utils.crypto import sha256_file
 
         pkg_dir = Path(results_base_dir) / "packages" / portal_id / "runs" / run_id
         now_str = _utc_now_iso()
@@ -703,7 +703,7 @@ class CorpusAIRepository:
                 verification = verifier_fn(str(pkg_dir))
                 if verification.is_valid:
                     chk_file = pkg_dir / "checksums.sha256"
-                    pkg_checksum = hashlib.sha256(chk_file.read_bytes()).hexdigest()
+                    pkg_checksum = sha256_file(chk_file)
 
                     # Complete package and run finalization
                     def _finalize(c: sqlite3.Connection):

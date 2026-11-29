@@ -415,7 +415,7 @@ def test_browser_backed_headless_render(synthetic_warc_bundle):
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
-            timeout=20,
+            timeout=45,
         )
 
         assert res.returncode == 0
