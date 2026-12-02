@@ -3,16 +3,16 @@ Portal-specific fetcher and crawler probe construction.
 """
 
 import logging
-from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import urljoin
+from typing import Any, Callable, Dict, List, Optional
 
 from bs4 import BeautifulSoup
 
-from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
-from src.article_inspector import extract_article_metadata
-from src.downloader import ResourcePreservationHarvester
-from src.portal_state import PortalState
+from src.archive.portal_state import PortalState
 from src.utils.crypto import sha256_bytes
+from src.extraction.downloader import ResourcePreservationHarvester
+from src.extraction.article_inspector import extract_article_metadata
+from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
 
 _PAGINATION_NEXT_MARKERS = ("wp-block-query-pagination-next", "pagination-next", "next")
 
@@ -48,13 +48,13 @@ def build_portal_fetchers(
                 "next_page_url": None,
                 "status_code": res.status_code,
                 "html": (
-                    res.payload.decode("utf-8", errors="replace")
+                    res.payload.decode("UTF-8", errors="replace")
                     if res.payload
                     else ""
                 ),
             }
 
-        html = res.payload.decode("utf-8", errors="replace")
+        html = res.payload.decode("UTF-8", errors="replace")
         soup = BeautifulSoup(html, "html.parser")
         article_urls: List[str] = []
 
@@ -127,9 +127,9 @@ def build_portal_fetchers(
                 "status": "FETCH_FAILED" if res.status_code >= 500 else "REMOVED",
             }
 
-        art_html = res.payload.decode("utf-8", errors="replace")
+        art_html = res.payload.decode("UTF-8", errors="replace")
         meta = extract_article_metadata(art_html, base_url=article_url)
-        content_hash = sha256_bytes(art_html.encode("utf-8"))
+        content_hash = sha256_bytes(art_html.encode("UTF-8"))
 
         return {
             "status_code": res.status_code,
@@ -143,7 +143,7 @@ def build_portal_fetchers(
             "status": "NEW",
             "content_capture_status": "CAPTURED",
             "warc_file": warc_content_path,
-            "warc_record_id": f"<urn:uuid:{sha256_bytes(article_url.encode('utf-8'))[:16]}>",
+            "warc_record_id": f"<urn:uuid:{sha256_bytes(article_url.encode('UTF-8'))[:16]}>",
             "metadata": meta,
         }
 

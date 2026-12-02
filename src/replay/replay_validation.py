@@ -5,12 +5,12 @@ Validates archive manifests, verifies SHA-256 integrity, inspects resource
 inventories, evaluates Browsertrix QA summaries, and tracks manual replay statuses.
 """
 
-from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from dataclasses import asdict, dataclass, field
 
-from src.utils.crypto import sha256_file as compute_file_sha256
 from src.utils.manifest import generate_sha256_manifest
+from src.utils.crypto import sha256_file as compute_file_sha256
 
 
 @dataclass

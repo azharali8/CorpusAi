@@ -12,8 +12,8 @@ Maintains same-portal composite foreign key boundaries and supports atomic trans
 
 import json
 import sqlite3
-from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
+from typing import Optional, List, Dict, Any
 
 from src.storage.sqlite_backend import CorpusAIStateDatabase
 
@@ -691,7 +691,7 @@ class CorpusAIRepository:
         Returns the resolved status string ('CONVERGED', 'FAILED', or 'MANUAL_REVIEW_REQUIRED').
         """
         from pathlib import Path
-        from src.archive_package import PackageVerifier
+        from src.archive.archive_package import PackageVerifier
         from src.utils.crypto import sha256_file
 
         pkg_dir = Path(results_base_dir) / "packages" / portal_id / "runs" / run_id

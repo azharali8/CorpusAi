@@ -10,14 +10,14 @@ import json
 import pytest
 from bs4 import BeautifulSoup
 
-from src.article_inspector import (
+from src.extraction.article_inspector import (
     classify_json_payload,
     extract_article_metadata,
     extract_referenced_assets,
     inspect_lazy_loading,
 )
-from src.content_url_registry import ContentURLEntry, ContentURLRegistry
-from src.warc_utils import create_warc_response_file, list_html_records, extract_html_samples
+from src.archive.content_url_registry import ContentURLEntry, ContentURLRegistry
+from src.replay.warc_utils import create_warc_response_file, list_html_records, extract_html_samples
 
 
 # ---------------------------------------------------------------------------
@@ -343,7 +343,7 @@ def test_extract_referenced_assets_font_and_scheme_exclusions():
 def test_downloader_and_robots_transport_semantics():
     from unittest.mock import MagicMock, patch
     import requests
-    from src.downloader import ResourcePreservationHarvester
+    from src.extraction.downloader import ResourcePreservationHarvester
     from src.corpusai_run import check_robots_txt
 
     # --- check_robots_txt tests ---

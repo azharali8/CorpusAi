@@ -10,21 +10,21 @@ Implements verified archival run packaging according to docs/archive_storage_des
 - Comprehensive verification detecting missing, modified, unexpected, or corrupt files
 """
 
-from dataclasses import asdict, dataclass, field
-import datetime
-import json
 import os
-import platform
+import json
 import shutil
+import datetime
+import platform
 import tempfile
 from pathlib import Path
+from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.archive_run import compute_config_hash
-from src.deposit_metadata import DepositMetadata
-from src.utils.crypto import sha256_file as compute_file_sha256
+from src.archive.archive_run import compute_config_hash
+from src.archive.deposit_metadata import DepositMetadata
 from src.utils.paths import resolve_contained_path
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.utils.crypto import sha256_file as compute_file_sha256
 
 
 # Package Layout Constants

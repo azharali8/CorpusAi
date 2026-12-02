@@ -10,6 +10,10 @@ Canonical implementations now live in ``src.zenodo_stuff``:
 - ``src.zenodo_stuff.registry``: ``DepositRegistry``
 """
 
+from src.zenodo_stuff.registry import DepositRegistry
+from src.zenodo_stuff.orchestrator import DepositOrchestrator
+from src.zenodo_stuff.client_contract import RepositoryDepositClient
+from src.zenodo_stuff.fingerprint import compute_package_fingerprint
 from src.zenodo_stuff.client import (
     ZENODO_MAX_RECORD_BYTES,
     ZENODO_MAX_RECORD_FILES,
@@ -18,8 +22,6 @@ from src.zenodo_stuff.client import (
     ZENODO_SANDBOX_BASE_URL,
     ZenodoSandboxAdapter,
 )
-from src.zenodo_stuff.client_contract import RepositoryDepositClient
-from src.zenodo_stuff.fingerprint import compute_package_fingerprint
 from src.zenodo_stuff.models import (
     DepositReceipt,
     DepositStatus,
@@ -33,8 +35,6 @@ from src.zenodo_stuff.models import (
     STATUS_VERIFIED,
     UploadedArtifactRecord,
 )
-from src.zenodo_stuff.orchestrator import DepositOrchestrator
-from src.zenodo_stuff.registry import DepositRegistry
 
 __all__ = [
     "DepositOrchestrator",

@@ -14,9 +14,9 @@ import os
 import pytest
 import yaml
 
-from src.archive_run import ArchiveRun, compute_config_hash, generate_run_id
-from src.deposit_metadata import Creator, DepositMetadata
-from src.replay_validation import ReplayValidator, compute_file_sha256, generate_sha256_manifest
+from src.archive.archive_run import ArchiveRun, compute_config_hash, generate_run_id
+from src.archive.deposit_metadata import Creator, DepositMetadata
+from src.replay.replay_validation import ReplayValidator, compute_file_sha256, generate_sha256_manifest
 
 
 # ---------------------------------------------------------------------------

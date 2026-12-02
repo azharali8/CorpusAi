@@ -20,8 +20,8 @@ from pathlib import Path
 import pytest
 import shutil
 
-from src.archive_catalog import ArchiveCatalog
-from src.archive_package import (
+from src.archive.archive_catalog import ArchiveCatalog
+from src.archive.archive_package import (
     ArchivePackager,
     PackageVerifier,
     CONTENT_DIR,
@@ -31,7 +31,7 @@ from src.archive_package import (
     CHECKSUMS_FILENAME,
     DEPOSIT_METADATA_FILENAME,
 )
-from src.deposit_metadata import Creator, DepositMetadata
+from src.archive.deposit_metadata import Creator, DepositMetadata
 
 
 @pytest.fixture
@@ -254,15 +254,15 @@ def test_packaging_failure_cleans_up_staging(tmp_path):
     runs_dir = packager.get_runs_dir(portal_id)
 
     # Monkeypatch compute_file_sha256 to raise an exception during staging checksum calculation
-    import src.archive_package
-    orig_compute = src.archive_package.compute_file_sha256
+    import src.archive.archive_package
+    orig_compute = src.archive.archive_package.compute_file_sha256
 
     def fail_compute(p):
         if "manifest.json" in str(p):
             raise RuntimeError("Simulated IO disk failure during packaging")
         return orig_compute(p)
 
-    src.archive_package.compute_file_sha256 = fail_compute
+    src.archive.archive_package.compute_file_sha256 = fail_compute
     try:
         with pytest.raises(RuntimeError):
             packager.package_run(
@@ -273,7 +273,7 @@ def test_packaging_failure_cleans_up_staging(tmp_path):
                 started_at="2026-10-23T00:00:00Z",
             )
     finally:
-        src.archive_package.compute_file_sha256 = orig_compute
+        src.archive.archive_package.compute_file_sha256 = orig_compute
 
     # Final run directory must not exist
     assert not os.path.exists(packager.get_run_dir(portal_id, run_id))
@@ -389,7 +389,7 @@ def test_controlled_crawl_to_archival_package_integration(tmp_path):
     """
     import urllib.parse
     from bs4 import BeautifulSoup
-    from src.downloader import ResourcePreservationHarvester
+    from src.extraction.downloader import ResourcePreservationHarvester
     from src.crawling_logic.incremental_archive_policy import IncrementalArchivePolicy
     from tests.test_controlled_incremental_crawler import ControlledPortalServer, _read_warc_records
 
@@ -620,7 +620,7 @@ def test_package_verifier_rejects_escaping_checksum_entries(tmp_path, sample_run
     Verify that PackageVerifier rejects checksum entries attempting path traversal,
     absolute paths, drive qualification, or UNC paths, without computing SHA-256 for outside files.
     """
-    import src.archive_package
+    import src.archive.archive_package
     from pathlib import Path
 
     # 1. Create a valid base package
@@ -643,14 +643,14 @@ def test_package_verifier_rejects_escaping_checksum_entries(tmp_path, sample_run
 
     # 3. Track calls to compute_file_sha256 to ensure outside files are NEVER hashed
     hashed_paths = []
-    orig_hash = src.archive_package.compute_file_sha256
+    orig_hash = src.archive.archive_package.compute_file_sha256
 
     def spy_hash(file_path):
         resolved = Path(file_path).resolve()
         hashed_paths.append(str(resolved))
         return orig_hash(file_path)
 
-    monkeypatch.setattr(src.archive_package, "compute_file_sha256", spy_hash)
+    monkeypatch.setattr(src.archive.archive_package, "compute_file_sha256", spy_hash)
 
     # 4. Append malicious escaping entries to checksums.sha256
     checksums_path = Path(run_dir) / CHECKSUMS_FILENAME

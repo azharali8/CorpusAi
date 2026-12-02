@@ -12,8 +12,8 @@ import json
 import os
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.remote_storage_contract import (
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.storage.remote_storage_contract import (
     BaselinePointer,
     LeaseInfo,
     PortalControlRecord,

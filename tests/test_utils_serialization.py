@@ -17,12 +17,12 @@ from pathlib import Path
 from unittest.mock import patch
 import pytest
 
-from src.archive_catalog import ArchiveCatalog
-from src.archive_run import ArchiveRun
-from src.content_url_registry import ContentURLEntry, ContentURLRegistry
-from src.deposit_metadata import Creator, DepositMetadata
-from src.incremental_run import IncrementalRun
-from src.portal_state import ArticleState, PortalState
+from src.archive.archive_catalog import ArchiveCatalog
+from src.archive.archive_run import ArchiveRun
+from src.archive.content_url_registry import ContentURLEntry, ContentURLRegistry
+from src.archive.deposit_metadata import Creator, DepositMetadata
+from src.archive.incremental_run import IncrementalRun
+from src.archive.portal_state import ArticleState, PortalState
 from src.utils.serialization import atomic_write_json, read_json
 
 

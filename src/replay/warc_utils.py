@@ -9,13 +9,13 @@ Preserves URL provenance, record IDs, and SHA-256 checksums.
 import io
 import os
 from pathlib import Path
-
-from src.utils.crypto import sha256_bytes, sha256_file
 from typing import Any, Dict, List, Optional, Tuple
 
-from warcio.archiveiterator import ArchiveIterator
 from warcio.warcwriter import WARCWriter
+from warcio.archiveiterator import ArchiveIterator
 from warcio.statusandheaders import StatusAndHeaders
+
+from src.utils.crypto import sha256_bytes, sha256_file
 
 
 def calculate_warc_sha256(warc_path: str) -> str:
@@ -116,7 +116,7 @@ def list_html_records(warc_path: str) -> List[Dict[str, Any]]:
                 "content_type": content_type,
                 "date": date,
                 "http_status": status_code,
-                "warc_file": os.path.basename(warc_path),
+                "warc_file": Path(warc_path).name,
             })
 
     return records_meta
@@ -166,7 +166,7 @@ def extract_html_samples(warc_path: str, limit: Optional[int] = None) -> List[Di
                     continue
 
             if not html_content:
-                html_content = raw_bytes.decode("utf-8", errors="replace")
+                html_content = raw_bytes.decode("UTF-8", errors="replace")
 
             extracted.append({
                 "url": url,
@@ -174,7 +174,7 @@ def extract_html_samples(warc_path: str, limit: Optional[int] = None) -> List[Di
                 "content_type": content_type,
                 "date": date,
                 "html": html_content,
-                "warc_file": os.path.basename(warc_path),
+                "warc_file": Path(warc_path).name,
             })
 
             if limit is not None and len(extracted) >= limit:
@@ -245,7 +245,7 @@ def write_warc_fixture(
     Returns:
         Absolute path to the created WARC file.
     """
-    Path(os.path.abspath(output_warc_path)).parent.mkdir(
+    Path(output_warc_path).absolute().parent.mkdir(
         parents=True,
         exist_ok=True,
     )
@@ -254,7 +254,7 @@ def write_warc_fixture(
         writer = WARCWriter(output, gzip=False)
         for url, content_type, body_data in records_data:
             if isinstance(body_data, str):
-                body_bytes = body_data.encode("utf-8")
+                body_bytes = body_data.encode("UTF-8")
             else:
                 body_bytes = body_data
 
@@ -276,7 +276,7 @@ def write_warc_fixture(
             )
             writer.write_record(record)
 
-    return os.path.abspath(output_warc_path)
+    return str(Path(output_warc_path).absolute())
 
 
 def create_warc_response_file(
@@ -298,7 +298,7 @@ def create_warc_response_file(
     Returns:
         Tuple of (absolute_warc_path, list_of_record_provenance_dicts)
     """
-    Path(os.path.abspath(output_warc_path)).parent.mkdir(
+    Path(output_warc_path).absolute().parent.mkdir(
         parents=True,
         exist_ok=True,
     )
@@ -315,7 +315,7 @@ def create_warc_response_file(
             payload = rec["payload"]
 
             if isinstance(payload, str):
-                payload_bytes = payload.encode("utf-8")
+                payload_bytes = payload.encode("UTF-8")
             else:
                 payload_bytes = payload
 
@@ -356,5 +356,5 @@ def create_warc_response_file(
                 "http_status": status_code,
             })
 
-    return os.path.abspath(output_warc_path), written_records_info
+    return str(Path(output_warc_path).absolute()), written_records_info
 

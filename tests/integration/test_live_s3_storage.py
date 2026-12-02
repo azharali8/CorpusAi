@@ -32,7 +32,7 @@ def live_backend():
     """Create a live S3RemoteStorageBackend and clean up test objects after tests."""
     if not LIVE_TEST_BUCKET:
         pytest.skip("CORPUSAI_S3_BUCKET not set")
-    from src.s3_storage_backend import S3RemoteStorageBackend
+    from src.storage.s3_storage_backend import S3RemoteStorageBackend
     import boto3
     backend = S3RemoteStorageBackend(bucket=LIVE_TEST_BUCKET, prefix=LIVE_TEST_PREFIX)
     yield backend

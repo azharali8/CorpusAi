@@ -2,8 +2,8 @@
 Package fingerprint computation for archival deposits.
 """
 
-import hashlib
 import os
+import hashlib
 from pathlib import Path
 
 from src.utils.crypto import sha256_file
@@ -21,5 +21,5 @@ def compute_package_fingerprint(package_dir: str) -> str:
     hasher = hashlib.sha256()
     for root, _, files in os.walk(package_dir):
         for f in sorted(files):
-            hasher.update(f.encode("utf-8"))
+            hasher.update(f.encode("UTF-8"))
     return hasher.hexdigest()

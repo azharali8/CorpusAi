@@ -4,8 +4,8 @@ Unit tests for multi-level forum / bulletin board crawling and incremental state
 
 import pytest
 from src.crawling_logic.archive_visit_policy import normalize_article_url
-from src.portal_state import ArticleState, ArchivePageState, PortalState
-from src.run_comparison import RunComparisonEngine
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
+from src.archive.run_comparison import RunComparisonEngine
 
 
 def test_forum_topic_fragment_url_canonicalization():

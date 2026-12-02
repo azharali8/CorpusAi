@@ -6,8 +6,9 @@ using semantic DOM inspection (<article>, post containers, entry titles, header 
 and path filtering. Strictly rejects navigation, category, documentation, and external links.
 """
 
-from typing import Any, Dict, List, Optional, Set
 from urllib.parse import urljoin, urlparse
+from typing import Any, Dict, List, Optional, Set
+
 from bs4 import BeautifulSoup
 
 from src.crawling_logic.archive_visit_policy import normalize_article_url

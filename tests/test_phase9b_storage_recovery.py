@@ -15,9 +15,9 @@ import time
 from unittest import mock
 import pytest
 
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.archive_package import ArchivePackager, PackageVerifier
-from src.catalog_recovery import (
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.archive_package import ArchivePackager, PackageVerifier
+from src.archive.catalog_recovery import (
     BaselineIntegrityError,
     CatalogReconciler,
     ReconciliationReport,
@@ -25,8 +25,8 @@ from src.catalog_recovery import (
     StorageRetentionManager,
     validate_baseline_integrity,
 )
-from src.portal_state import ArticleState, PortalState
-from src.storage_backend import (
+from src.archive.portal_state import ArticleState, PortalState
+from src.storage.storage_backend import (
     LocalStateStorageBackend,
     LockAcquisitionError,
     PortalLock,
@@ -97,7 +97,7 @@ def test_portal_lock_cross_process_exclusion_and_kernel_cleanup(tmp_path):
 
     child_code = f"""
 import sys, time
-from src.storage_backend import PortalLock
+from src.storage.storage_backend import PortalLock
 lock = PortalLock({repr(lock_file)}, portal_id="portal-1")
 if not lock.acquire():
     sys.exit(1)

@@ -9,41 +9,41 @@ Executes baseline and incremental crawls for web portals with:
 - Structured file and console operational logging.
 """
 
+import sys
+import json
+import uuid
+import socket
+import logging
 import argparse
 import datetime
-import json
-import logging
 from pathlib import Path
-import socket
-import sys
-import uuid
-from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlparse
 import urllib.robotparser
+from urllib.parse import urlparse
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 
-from src.archive_catalog import CatalogRunEntry
-from src.archive_package import ArchivePackager, PackageVerifier
-from src.crawling_logic.portal_fetchers import build_portal_fetchers
-from src.downloader import ResourcePreservationHarvester
-from src.crawling_logic.incremental_archive_policy import (
-    IncrementalArchivePolicy,
-    IncrementalCrawlBudget,
-)
-from src.portal_state import PortalState
-from src.replay_validation import generate_sha256_manifest
-from src.storage_backend import LocalStateStorageBackend
+from src.archive.portal_state import PortalState
+from src.storage import CorpusAIStateDatabase
+from src.archive.archive_catalog import CatalogRunEntry
 from src.utils.paths import resolve_contained_path
-from src.catalog_recovery import (
+from src.storage.repository import CorpusAIRepository
+from src.extraction.downloader import ResourcePreservationHarvester
+from src.storage.storage_backend import LocalStateStorageBackend
+from src.storage.migration_tool import StateMigrationTool
+from src.replay.replay_validation import generate_sha256_manifest
+from src.archive.archive_package import ArchivePackager, PackageVerifier
+from src.crawling_logic.portal_fetchers import build_portal_fetchers
+from src.archive.catalog_recovery import (
     validate_baseline_integrity,
     BaselineIntegrityError,
     CatalogReconciler,
     StorageRetentionManager,
 )
-from src.storage import CorpusAIStateDatabase
-from src.storage.repository import CorpusAIRepository
-from src.storage.migration_tool import StateMigrationTool
+from src.crawling_logic.incremental_archive_policy import (
+    IncrementalArchivePolicy,
+    IncrementalCrawlBudget,
+)
 
 
 PORTAL_CONFIGS: Dict[str, Dict[str, Any]] = {
@@ -88,7 +88,7 @@ def setup_logging(
         logger.removeHandler(h)
 
     # File handler — always DEBUG level for full diagnostics
-    fh = logging.FileHandler(str(log_path), encoding="utf-8")
+    fh = logging.FileHandler(str(log_path), encoding="UTF-8")
     fh.setLevel(logging.DEBUG)
     fh.setFormatter(logging.Formatter(fmt, datefmt=datefmt))
 
@@ -112,7 +112,7 @@ def check_robots_txt(url: str, user_agent: str) -> Tuple[bool, str]:
         with requests.get(robots_url, headers={"User-Agent": user_agent}, timeout=10.0) as resp:
             if not 200 <= resp.status_code < 300:
                 raise requests.HTTPError(f"HTTP Error {resp.status_code}: {resp.reason}", response=resp)
-            content = resp.content.decode("utf-8", errors="replace")
+            content = resp.content.decode("UTF-8", errors="replace")
             rp.parse(content.splitlines())
             allowed = rp.can_fetch(user_agent, url)
             return allowed, f"robots.txt fetched successfully from {robots_url}"
@@ -130,23 +130,8 @@ def flush_logger(logger: logging.Logger) -> None:
             pass
 
 
-def main(argv: Optional[List[str]] = None) -> int:
-    """
-    Main entrypoint for CorpusAI CLI runner.
-
-    Exit codes:
-      0 = CONVERGED and package verified
-      1 = FAILED or unrecoverable error
-      2 = invalid arguments
-      3 = robots.txt disallowed
-      4 = no baseline found for incremental mode
-      5 = package verification failed
-      6 = BUDGET_EXHAUSTED (partial run, checkpoint saved)
-      7 = MANUAL_REVIEW_REQUIRED (anomaly detected)
-      8 = LOCK_ACQUISITION_FAILED (concurrent process holds portal lock)
-      9 = REMOTE_STORAGE_FAILED (remote verification, quarantine, or baseline commit failed)
-      10 = REMOTE_LEASE_LOST (heartbeat failure or lease takeover during crawl)
-    """
+def _build_arg_parser() -> argparse.ArgumentParser:
+    """Build the CLI argument parser for CorpusAI."""
     parser = argparse.ArgumentParser(description="CorpusAI Archival Run Orchestrator")
     parser.add_argument("--portal", required=True, help="Target portal identifier (e.g. wordpress-news)")
     parser.add_argument("--mode", required=True, choices=["baseline", "incremental"], help="Crawl execution mode")
@@ -193,6 +178,49 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=None,
         help="Unique runner identifier for lease tracking. Auto-generated if not provided.",
     )
+    return parser
+
+
+def _print_dry_run(portal: str, mode: str, results_base_dir: str, config: Dict[str, Any]) -> None:
+    """Print resolved dry-run configuration without making HTTP requests or disk writes."""
+    for label, value in (
+        ("Portal", portal),
+        ("Mode", mode),
+        ("Results Dir", results_base_dir),
+        ("Head URL", config["head_page_url"]),
+        ("Max Archive Pages", config["max_archive_pages"]),
+        ("Max Articles", config["max_articles"]),
+        ("Max Requests", config["max_requests"]),
+        ("Max Retries", config["max_retries"]),
+    ):
+        sys.stdout.write(f"[DRY-RUN] {label}: {value}\n")
+
+
+def _exit_with_log(logger: logging.Logger, level: int, message: str, code: int) -> None:
+    """Log a final message, flush handlers, and exit with the given code."""
+    logger.log(level, message)
+    flush_logger(logger)
+    sys.exit(code)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    """
+    Main entrypoint for CorpusAI CLI runner.
+
+    Exit codes:
+      0 = CONVERGED and package verified
+      1 = FAILED or unrecoverable error
+      2 = invalid arguments
+      3 = robots.txt disallowed
+      4 = no baseline found for incremental mode
+      5 = package verification failed
+      6 = BUDGET_EXHAUSTED (partial run, checkpoint saved)
+      7 = MANUAL_REVIEW_REQUIRED (anomaly detected)
+      8 = LOCK_ACQUISITION_FAILED (concurrent process holds portal lock)
+      9 = REMOTE_STORAGE_FAILED (remote verification, quarantine, or baseline commit failed)
+      10 = REMOTE_LEASE_LOST (heartbeat failure or lease takeover during crawl)
+    """
+    parser = _build_arg_parser()
 
     try:
         args = parser.parse_args(argv)
@@ -215,14 +243,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # Dry-run handling: make no HTTP requests or disk modifications
     if args.dry_run:
-        sys.stdout.write(f"[DRY-RUN] Portal: {args.portal}\n")
-        sys.stdout.write(f"[DRY-RUN] Mode: {args.mode}\n")
-        sys.stdout.write(f"[DRY-RUN] Results Dir: {results_base_dir}\n")
-        sys.stdout.write(f"[DRY-RUN] Head URL: {config['head_page_url']}\n")
-        sys.stdout.write(f"[DRY-RUN] Max Archive Pages: {config['max_archive_pages']}\n")
-        sys.stdout.write(f"[DRY-RUN] Max Articles: {config['max_articles']}\n")
-        sys.stdout.write(f"[DRY-RUN] Max Requests: {config['max_requests']}\n")
-        sys.stdout.write(f"[DRY-RUN] Max Retries: {config['max_retries']}\n")
+        _print_dry_run(args.portal, args.mode, results_base_dir, config)
         sys.exit(0)
 
     # 3. Concurrency Protection: Acquire exclusive OS-level portal lock
@@ -242,7 +263,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     heartbeat = None
 
     if args.storage_backend == "s3":
-        from src.s3_storage_backend import S3RemoteStorageBackend, S3LeaseHeartbeat
+        from src.storage.s3_storage_backend import S3RemoteStorageBackend, S3LeaseHeartbeat
         remote_backend = S3RemoteStorageBackend(
             bucket=args.s3_bucket,
             prefix=args.s3_prefix,
@@ -497,7 +518,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                     )
                     for a_url in art_urls:
                         from src.utils.crypto import sha256_bytes
-                        u_hash = sha256_bytes(a_url.encode("utf-8"))
+                        u_hash = sha256_bytes(a_url.encode("UTF-8"))
                         state_repo.upsert_discovered_url(
                             portal_id=args.portal,
                             url_hash=u_hash,
@@ -518,7 +539,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             try:
                 now_str = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                 from src.utils.crypto import sha256_bytes
-                u_hash = sha256_bytes(article_url.encode("utf-8"))
+                u_hash = sha256_bytes(article_url.encode("UTF-8"))
                 with state_db.transaction() as conn:
                     state_repo.upsert_article_state(
                         portal_id=args.portal,
@@ -640,7 +661,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             # 15c. Discovered URLs and Article states
             from src.utils.crypto import sha256_bytes
             for art_url, a_state in portal_state.articles.items():
-                url_h = sha256_bytes(art_url.encode("utf-8"))
+                url_h = sha256_bytes(art_url.encode("UTF-8"))
                 first_seen = a_state.first_seen_run_id or run_id
                 last_seen = a_state.last_seen_run_id or run_id
                 seen_time = a_state.last_captured_at or portal_state.captured_at
@@ -1092,17 +1113,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         )
 
         if inc_run.convergence_status == "BUDGET_EXHAUSTED":
-            logger.warning(f"Run exited with BUDGET_EXHAUSTED. Checkpoint preserved in {run_dir}. Exiting 6.")
-            flush_logger(logger)
-            sys.exit(6)
+            _exit_with_log(logger, logging.WARNING, f"Run exited with BUDGET_EXHAUSTED. Checkpoint preserved in {run_dir}. Exiting 6.", 6)
         elif inc_run.convergence_status == "MANUAL_REVIEW_REQUIRED":
-            logger.warning(f"Run exited with MANUAL_REVIEW_REQUIRED due to anomalies. Exiting 7.")
-            flush_logger(logger)
-            sys.exit(7)
+            _exit_with_log(logger, logging.WARNING, "Run exited with MANUAL_REVIEW_REQUIRED due to anomalies. Exiting 7.", 7)
         else:
-            logger.error(f"Run exited with failure status '{inc_run.convergence_status}'. Exiting 1.")
-            flush_logger(logger)
-            sys.exit(1)
+            _exit_with_log(logger, logging.ERROR, f"Run exited with failure status '{inc_run.convergence_status}'. Exiting 1.", 1)
 
 
     finally:

@@ -30,15 +30,15 @@ import unittest.mock as mock
 
 import pytest
 
-from src.archive_catalog import ArchiveCatalog
-from src.archive_package import PackageVerificationResult, PackageVerifier
-from src.downloader import DownloadedResource
+from src.archive.archive_catalog import ArchiveCatalog
+from src.archive.archive_package import PackageVerificationResult, PackageVerifier
+from src.extraction.downloader import DownloadedResource
 from src.crawling_logic.incremental_archive_policy import (
     IncrementalArchivePolicy,
     IncrementalCrawlBudget,
 )
-from src.incremental_run import IncrementalRun
-from src.portal_state import ArticleState, ArchivePageState, PortalState
+from src.archive.incremental_run import IncrementalRun
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
 import src.corpusai_run as corpusai_run
 
 
@@ -156,7 +156,7 @@ def test_runner_baseline_converged_exits_0(tmp_path):
         return _make_html_resource(url, "<html><body>Default</body></html>")
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
 
         with pytest.raises(SystemExit) as exc_info:
             corpusai_run.main([
@@ -208,7 +208,7 @@ def test_runner_incremental_converged_exits_0(tmp_path):
         return _make_html_resource(url, "<html><body>Default</body></html>")
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
 
         # Baseline run
         with pytest.raises(SystemExit) as exc1:
@@ -245,7 +245,7 @@ def test_runner_fetch_failure_exits_1(tmp_path):
         raise ConnectionError(f"Simulated network drop on {url}")
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=failing_fetch), \
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=failing_fetch), \
          mock.patch("time.sleep", return_value=None):
 
         with pytest.raises(SystemExit) as exc_info:
@@ -287,7 +287,7 @@ def test_runner_budget_exhausted_exits_6(tmp_path):
 
     with mock.patch.dict(corpusai_run.PORTAL_CONFIGS, custom_configs), \
          mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
 
         with pytest.raises(SystemExit) as exc_info:
             corpusai_run.main([
@@ -310,7 +310,7 @@ def test_runner_anomaly_exits_7(tmp_path):
     empty_head = "<html><body><p>No posts available</p></body></html>"
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", return_value=_make_html_resource("https://wordpress.org/news/all-posts/", empty_head)):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", return_value=_make_html_resource("https://wordpress.org/news/all-posts/", empty_head)):
 
         with pytest.raises(SystemExit) as exc_info:
             corpusai_run.main([
@@ -526,7 +526,7 @@ def test_logging_file_produced(tmp_path):
         raise ConnectionError("Network down")
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=failing_fetch), \
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=failing_fetch), \
          mock.patch("time.sleep", return_value=None):
 
         with pytest.raises(SystemExit):
@@ -556,7 +556,7 @@ def test_logging_contains_key_fields(tmp_path):
         return _make_html_resource(url, SAMPLE_ARTICLE_HTML_1)
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
 
         with pytest.raises(SystemExit) as exc:
             corpusai_run.main(["--portal", "wordpress-news", "--mode", "baseline", "--results-dir", results_dir])
@@ -595,9 +595,9 @@ def test_package_verification_failure_exits_5(tmp_path):
     )
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch), \
-         mock.patch("src.archive_package.PackageVerifier.verify_package", return_value=invalid_result), \
-         mock.patch("src.archive_package.PackageVerifier.verify", return_value=invalid_result):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch), \
+         mock.patch("src.archive.archive_package.PackageVerifier.verify_package", return_value=invalid_result), \
+         mock.patch("src.archive.archive_package.PackageVerifier.verify", return_value=invalid_result):
 
         with pytest.raises(SystemExit) as exc:
             corpusai_run.main(["--portal", "wordpress-news", "--mode", "baseline", "--results-dir", results_dir])
@@ -621,7 +621,7 @@ def test_unchanged_run_no_new_warc_artifacts(tmp_path):
         return _make_html_resource(url, SAMPLE_ARTICLE_HTML_1)
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
 
         # Baseline run
         with pytest.raises(SystemExit) as exc1:

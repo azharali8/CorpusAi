@@ -12,15 +12,15 @@ Implements encapsulated persistence boundaries:
 Preserves domain model isolation: neither DepositOrchestrator nor callers touch SQLAlchemy sessions.
 """
 
-from contextlib import contextmanager
 import json
 import logging
 from pathlib import Path
-from typing import Any, Callable, Dict, Generator, List, Optional, Union
+from contextlib import contextmanager
+from typing import Any, Dict, Generator, List, Optional, Union
 
-from sqlalchemy import Engine, create_engine, event, select, text
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool, StaticPool
+from sqlalchemy import Engine, create_engine, event, select, text
 
 from src.storage.sa_models import DepositArtifactORM, DepositRecordORM
 from src.zenodo_stuff.models import DepositReceipt, UploadedArtifactRecord
@@ -227,7 +227,7 @@ class SADepositPersistenceAdapter:
         for art_orm in existing_artifacts:
             session.delete(art_orm)
 
-        for rel_path, art in receipt.artifact_inventory.items():
+        for _, art in receipt.artifact_inventory.items():
             new_art = DepositArtifactORM(
                 portal_id=portal_id,
                 deposit_id=deposit_id,

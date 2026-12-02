@@ -5,9 +5,9 @@ Defines typed dataclasses for baseline and incremental crawl executions,
 preserving run-to-run provenance, change metrics, anomaly detections, and run lineage.
 """
 
-from dataclasses import asdict, dataclass, field
 import datetime
 from typing import Any, Dict, List, Optional
+from dataclasses import asdict, dataclass, field
 
 from src.utils.serialization import atomic_write_json, read_json
 

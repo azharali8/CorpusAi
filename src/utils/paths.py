@@ -6,8 +6,8 @@ do not escape base directories via parent traversal, absolute roots, drive quali
 or symlink redirection.
 """
 
-from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Tuple, Union
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 
 def resolve_contained_path(
@@ -56,40 +56,36 @@ def resolve_contained_path(
     if p_posix.is_absolute() or p_posix.root:
         raise ValueError(f"Absolute paths are forbidden: '{relative_path}'")
 
-    # Reject any component containing '..'
-    # Split on both '/' and '\' to inspect raw path segments
-    normalized_separators = relative_path.replace("\\", "/")
-    segments = [seg for seg in normalized_separators.split("/") if seg and seg != "."]
-
-    if not segments:
+    # Reject any component containing '..' or empty normalized segments ('.' / './.')
+    if not p_win.parts:
         raise ValueError("Relative path resolves to empty directory or root")
 
-    for seg in segments:
-        if seg == "..":
-            raise ValueError(f"Path traversal ('..') is strictly forbidden: '{relative_path}'")
+    if ".." in p_win.parts:
+        raise ValueError(f"Path traversal ('..') is strictly forbidden: '{relative_path}'")
 
-    logical_key = "/".join(segments)
-
-    # Resolve filesystem base
+    # 1. Resolve the base directory to a canonical absolute path
     try:
-        base = Path(base_dir).resolve()
+        base = Path(base_dir).resolve().absolute()
     except (OSError, RuntimeError) as err:
         raise ValueError(f"Failed to resolve base directory '{base_dir}': {err}") from err
 
-    # Construct candidate and resolve to handle any symlinks or symlinked parent directories
+    # 2-3. Build candidate from base and canonicalize with resolve().absolute()
     try:
-        candidate = (base / logical_key).resolve()
+        candidate = (base / p_win.as_posix()).resolve().absolute()
     except (OSError, RuntimeError) as err:
         raise ValueError(f"Failed to resolve candidate path '{relative_path}' in base '{base_dir}': {err}") from err
 
-    # Strictly reject the base directory itself (e.g. symlink pointing back to base_dir)
+    # 4-5. Check containment via is_relative_to() and reject base equality
+    if not candidate.is_relative_to(base):
+        raise ValueError(f"Path traversal detected: '{relative_path}' escapes base directory '{base}'")
+
     if candidate == base:
         raise ValueError(f"Path resolves to the base directory itself, not beneath it: '{relative_path}'")
 
-    # Verify candidate is strictly contained beneath resolved base
-    try:
-        relative_candidate = candidate.relative_to(base)
-    except ValueError as err:
-        raise ValueError(f"Path traversal detected: '{relative_path}' escapes base directory '{base}'") from err
+    # 6-7. Derive canonical relative path via relative_to() and validate it
+    relative_candidate = candidate.relative_to(base)
+    if not relative_candidate.parts or ".." in relative_candidate.parts:
+        raise ValueError(f"Invalid canonical relative path for '{relative_path}'")
 
-    return candidate, logical_key
+    # 8. Return canonical filesystem path and canonical POSIX relative key
+    return candidate, relative_candidate.as_posix()

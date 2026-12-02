@@ -26,14 +26,14 @@ import urllib.request
 import pytest
 from warcio.archiveiterator import ArchiveIterator
 
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.downloader import DownloadedResource, ResourcePreservationHarvester
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.extraction.downloader import DownloadedResource, ResourcePreservationHarvester
 from src.crawling_logic.incremental_archive_policy import (
     IncrementalArchivePolicy,
     IncrementalCrawlBudget,
 )
-from src.portal_state import ArticleState, ArchivePageState, PortalState
-from src.run_comparison import IncrementalDiff, RunComparisonEngine
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
+from src.archive.run_comparison import IncrementalDiff, RunComparisonEngine
 
 
 class ControlledPortalHandler(http.server.BaseHTTPRequestHandler):

@@ -9,18 +9,18 @@ Orchestrates incremental crawl traversal using the head-first principle:
 5. Employs budget controls, anomaly detection, and provenance tracking.
 """
 
-from dataclasses import dataclass
-import datetime
 import time
+import datetime
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from src.archive.incremental_run import IncrementalRun
+from src.archive.run_comparison import IncrementalDiff, RunComparisonEngine
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
 from src.crawling_logic.archive_visit_policy import (
     compute_page_fingerprints,
     normalize_article_url,
 )
-from src.portal_state import ArticleState, ArchivePageState, PortalState
-from src.incremental_run import IncrementalRun
-from src.run_comparison import IncrementalDiff, RunComparisonEngine
 
 
 @dataclass

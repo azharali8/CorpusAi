@@ -18,12 +18,12 @@ import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from src.s3_storage_backend import (
+from src.storage.s3_storage_backend import (
     S3RemoteStorageBackend,
     S3LeaseHeartbeat,
     RemoteConditionalConflictError,
 )
-from src.remote_storage_contract import (
+from src.storage.remote_storage_contract import (
     RemoteCasConflictError,
     RemoteLockError,
     RemoteStorageError,
@@ -109,7 +109,7 @@ def test_s3_backend_imports_without_boto3_installed():
     # If boto3 is NOT installed the import at module-load time raises ImportError.
     # When this test file is collected we have already imported the module above,
     # so a successful collection proves the module is importable.
-    from src.s3_storage_backend import S3RemoteStorageBackend as _Backend  # noqa: F401
+    from src.storage.s3_storage_backend import S3RemoteStorageBackend as _Backend  # noqa: F401
 
     assert _Backend is not None
 
@@ -334,7 +334,7 @@ def test_commit_baseline_advances_baseline_generation_only():
 
     mock_s3.put_object.side_effect = put_side_effect
 
-    from src.archive_catalog import ArchiveCatalog
+    from src.archive.archive_catalog import ArchiveCatalog
     catalog = ArchiveCatalog(portal_id="test-portal")
 
     backend = _make_backend(mock_s3)
@@ -388,7 +388,7 @@ def test_commit_baseline_cas_conflict_returns_false():
 
     mock_s3.put_object.side_effect = put_side_effect
 
-    from src.archive_catalog import ArchiveCatalog
+    from src.archive.archive_catalog import ArchiveCatalog
     catalog = ArchiveCatalog(portal_id="test-portal")
 
     backend = _make_backend(mock_s3)
@@ -504,7 +504,7 @@ def test_stage_artifacts_network_error_raises():
         tmp_path = tmp.name
 
     try:
-        with patch("src.s3_storage_backend.time.sleep"):  # speed up retries
+        with patch("src.storage.s3_storage_backend.time.sleep"):  # speed up retries
             with pytest.raises(RemoteStorageError):
                 backend.stage_package_artifacts(
                     portal_id="test-portal",
@@ -564,7 +564,7 @@ def test_transient_error_retry_then_success():
 
     backend = _make_backend(mock_s3)
 
-    with patch("src.s3_storage_backend.time.sleep"):  # don't actually sleep
+    with patch("src.storage.s3_storage_backend.time.sleep"):  # don't actually sleep
         # Use _put_object_unconditional directly (used by sync_deposit_registry)
         result = backend.sync_deposit_registry(
             portal_id="test-portal",
@@ -604,7 +604,7 @@ def test_hydrate_state_control_authoritative_over_catalog():
     ctrl_dict = _make_control_record(expired=False, owner="runner-1", gen=2)
     ctrl_dict["baseline"]["latest_successful_run_id"] = "run-A"
 
-    from src.archive_catalog import ArchiveCatalog
+    from src.archive.archive_catalog import ArchiveCatalog
     cat = ArchiveCatalog(portal_id="test-portal", latest_successful_run_id="run-B")
     cat_dict = cat.to_dict()
 
@@ -713,7 +713,7 @@ def test_renew_lease_409_refreshes_and_revalidates_safely():
 def test_commit_baseline_ambiguous_outcome_recovers_via_reread():
     """Network timeout/exception on control record write re-reads authoritative state."""
     from botocore.exceptions import ClientError
-    from src.archive_catalog import ArchiveCatalog
+    from src.archive.archive_catalog import ArchiveCatalog
     mock_s3 = MagicMock()
     ctrl_dict = _make_control_record(expired=False, owner="runner-1", gen=3)
     initial_ctrl_resp = _make_s3_get_response(ctrl_dict, etag="ctrl-etag-1")
@@ -820,7 +820,7 @@ def test_runner_s3_quarantine_on_verification_failure_exits_9(tmp_path, monkeypa
     mock_backend.verify_remote_artifacts.return_value = (False, ["Checksum mismatch for manifest.json"])
     mock_backend.quarantine_failed_upload.return_value = "quarantine-run-001"
 
-    monkeypatch.setattr("src.s3_storage_backend.S3RemoteStorageBackend", lambda **kw: mock_backend)
+    monkeypatch.setattr("src.storage.s3_storage_backend.S3RemoteStorageBackend", lambda **kw: mock_backend)
     monkeypatch.setattr("src.corpusai_run.check_robots_txt", lambda *a, **k: (True, "OK"))
 
     sample_head = """
@@ -839,7 +839,7 @@ def test_runner_s3_quarantine_on_verification_failure_exits_9(tmp_path, monkeypa
             return _make_html_resource(url, sample_head)
         return _make_html_resource(url, sample_article)
 
-    with patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+    with patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
         with patch.object(corpusai_run, "PORTAL_CONFIGS", {
             "wordpress-news": {
                 "head_page_url": "https://wordpress.org/news/all-posts/",
@@ -886,7 +886,7 @@ def test_runner_s3_commit_failure_exits_9(tmp_path, monkeypatch):
     # Commit fails (CAS conflict or stale lease)
     mock_backend.commit_baseline_and_catalog.return_value = (False, None, None)
 
-    monkeypatch.setattr("src.s3_storage_backend.S3RemoteStorageBackend", lambda **kw: mock_backend)
+    monkeypatch.setattr("src.storage.s3_storage_backend.S3RemoteStorageBackend", lambda **kw: mock_backend)
     monkeypatch.setattr("src.corpusai_run.check_robots_txt", lambda *a, **k: (True, "OK"))
 
     sample_head = "<html><body><div class='post'><a href='/news/post-1/'>Post 1</a></div></body></html>"
@@ -897,7 +897,7 @@ def test_runner_s3_commit_failure_exits_9(tmp_path, monkeypatch):
             return _make_html_resource(url, sample_head)
         return _make_html_resource(url, sample_article)
 
-    with patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+    with patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
         with patch.object(corpusai_run, "PORTAL_CONFIGS", {
             "wordpress-news": {
                 "head_page_url": "https://wordpress.org/news/all-posts/",
@@ -946,8 +946,8 @@ def test_runner_s3_heartbeat_failure_exits_10(tmp_path, monkeypatch):
     mock_hb.failure_reason = "Simulated takeover by another runner"
     mock_hb.get_latest_etag.return_value = "etag-ctrl-1"
 
-    monkeypatch.setattr("src.s3_storage_backend.S3RemoteStorageBackend", lambda **kw: mock_backend)
-    monkeypatch.setattr("src.s3_storage_backend.S3LeaseHeartbeat", lambda **kw: mock_hb)
+    monkeypatch.setattr("src.storage.s3_storage_backend.S3RemoteStorageBackend", lambda **kw: mock_backend)
+    monkeypatch.setattr("src.storage.s3_storage_backend.S3LeaseHeartbeat", lambda **kw: mock_hb)
     monkeypatch.setattr("src.corpusai_run.check_robots_txt", lambda *a, **k: (True, "OK"))
 
     with patch.object(corpusai_run, "PORTAL_CONFIGS", {
@@ -983,7 +983,7 @@ def test_runner_s3_heartbeat_failure_exits_10(tmp_path, monkeypatch):
 
 def test_strip_etag_removes_surrounding_quotes():
     """Quoted ETag returned by S3 is stripped to a bare hex string internally."""
-    from src.s3_storage_backend import _strip_etag
+    from src.storage.s3_storage_backend import _strip_etag
 
     assert _strip_etag('"abc123def456"') == "abc123def456"
     assert _strip_etag("abc123def456") == "abc123def456"   # already bare
@@ -993,14 +993,14 @@ def test_strip_etag_removes_surrounding_quotes():
 
 def test_quote_etag_wraps_bare_hex():
     """_quote_etag wraps a normalized (unquoted) ETag in double-quotes."""
-    from src.s3_storage_backend import _quote_etag
+    from src.storage.s3_storage_backend import _quote_etag
 
     assert _quote_etag("abc123def456") == '"abc123def456"'
 
 
 def test_quote_etag_prevents_double_quoting():
     """_quote_etag must not produce double-quoted strings."""
-    from src.s3_storage_backend import _quote_etag
+    from src.storage.s3_storage_backend import _quote_etag
 
     # Passing an already-quoted value must still yield exactly one layer of quotes.
     assert _quote_etag('"abc123def456"') == '"abc123def456"'
@@ -1009,7 +1009,7 @@ def test_quote_etag_prevents_double_quoting():
 
 def test_quote_etag_empty_string():
     """_quote_etag of an empty (or whitespace-only) string returns '\"\"'."""
-    from src.s3_storage_backend import _quote_etag
+    from src.storage.s3_storage_backend import _quote_etag
 
     assert _quote_etag("") == '""'
 
@@ -1079,7 +1079,7 @@ def test_etag_round_trip_strip_then_quote():
     Verifies that _strip_etag followed by _quote_etag yields the original
     quoted form — no double-quoting, no truncation.
     """
-    from src.s3_storage_backend import _strip_etag, _quote_etag
+    from src.storage.s3_storage_backend import _strip_etag, _quote_etag
 
     s3_etag = '"deadbeef12345678"'   # as returned by S3
     internal = _strip_etag(s3_etag)
@@ -1121,3 +1121,213 @@ def test_artifact_key_normalization_windows_and_posix_separators():
     k_lead_bslash = backend._artifact_key(portal_id, run_id, r"\manifest.json")
     assert k_lead_slash == f"test/packages/{portal_id}/runs/{run_id}/manifest.json"
     assert k_lead_bslash == f"test/packages/{portal_id}/runs/{run_id}/manifest.json"
+
+
+# ---------------------------------------------------------------------------
+# Batch 2: S3 Streaming Upload and Remote Verification Tests
+# ---------------------------------------------------------------------------
+
+
+def test_s3_stage_artifacts_streams_seekable_handle_over_1mb_with_retry_rewind(tmp_path):
+    """Batch 2: S3 stage_package_artifacts streams a seekable handle (>1 MiB), rewinds on retry, and closes handle."""
+    payload = b"S3_STREAM_DATA_" * 80000  # ~1.2 MiB > 1 MiB
+    expected_sha256 = hashlib.sha256(payload).hexdigest()
+    art_file = tmp_path / "large_s3.warc.gz"
+    art_file.write_bytes(payload)
+
+    attempts = {"n": 0}
+    observed_bodies = []
+
+    def put_side_effect(**kwargs):
+        attempts["n"] += 1
+        body = kwargs["Body"]
+        assert not isinstance(body, (bytes, bytearray)), "S3 Body must be a file-like handle, not bytes"
+        assert body.seekable()
+        assert kwargs["ContentLength"] == len(payload)
+        assert kwargs["Metadata"] == {"sha256": expected_sha256}
+        observed_bodies.append(body)
+
+        # Read incrementally to simulate botocore streaming
+        chunks = []
+        while c := body.read(65536):
+            chunks.append(c)
+        assert b"".join(chunks) == payload
+
+        if attempts["n"] == 1:
+            raise _make_client_error("InternalError", 500)
+        return {"ETag": '"stream-etag-1"'}
+
+    mock_s3 = MagicMock()
+    mock_s3.put_object.side_effect = put_side_effect
+    backend = _make_backend(mock_s3)
+
+    with patch("src.storage.s3_storage_backend.time.sleep"):
+        result = backend.stage_package_artifacts(
+            portal_id="test-portal",
+            run_id="run-stream",
+            local_files={"content/large_s3.warc.gz": str(art_file)},
+        )
+
+    assert attempts["n"] == 2
+    assert result["content/large_s3.warc.gz"].size == len(payload)
+    assert result["content/large_s3.warc.gz"].sha256 == expected_sha256
+    assert all(b.closed for b in observed_bodies), "File handle must be closed after upload"
+
+
+def test_s3_stage_artifacts_closes_handle_on_failure(tmp_path):
+    """Batch 2: File handle is closed when S3 upload fails with RemoteLockError."""
+    art_file = tmp_path / "fail.bin"
+    art_file.write_bytes(b"fail-payload")
+    captured = []
+
+    def put_fail(**kwargs):
+        captured.append(kwargs["Body"])
+        raise _make_client_error("AccessDenied", 403)
+
+    mock_s3 = MagicMock()
+    mock_s3.put_object.side_effect = put_fail
+    backend = _make_backend(mock_s3)
+
+    with pytest.raises(RemoteLockError):
+        backend.stage_package_artifacts(
+            portal_id="test-portal",
+            run_id="run-fail",
+            local_files={"fail.bin": str(art_file)},
+        )
+
+    assert len(captured) == 1
+    assert captured[0].closed is True
+
+
+def test_s3_stage_artifacts_multipart_streams_and_aborts_on_failure(tmp_path, monkeypatch):
+    """Batch 2: Oversized S3 artifacts use bounded multipart upload and abort cleanly on part failure."""
+    import src.storage.s3_storage_backend as s3_mod
+
+    monkeypatch.setattr(s3_mod, "_S3_SINGLE_PUT_MAX_BYTES", 1024)
+    monkeypatch.setattr(s3_mod, "_S3_MULTIPART_CHUNK_BYTES", 512)
+
+    payload = b"M" * 1300  # 3 parts: 512 + 512 + 276
+    art_file = tmp_path / "huge.bin"
+    art_file.write_bytes(payload)
+
+    # 1. Successful multipart upload
+    mock_s3 = MagicMock()
+    mock_s3.create_multipart_upload.return_value = {"UploadId": "up-123"}
+    mock_s3.upload_part.side_effect = [{"ETag": '"p1"'}, {"ETag": '"p2"'}, {"ETag": '"p3"'}]
+    mock_s3.complete_multipart_upload.return_value = {"ETag": '"mp-etag"'}
+    backend = _make_backend(mock_s3)
+
+    res = backend.stage_package_artifacts("p", "r1", {"huge.bin": str(art_file)})
+    assert res["huge.bin"].etag == "mp-etag"
+    assert mock_s3.upload_part.call_count == 3
+    assert mock_s3.complete_multipart_upload.called
+
+    # 2. Failed part triggers abort_multipart_upload
+    mock_s3_fail = MagicMock()
+    mock_s3_fail.create_multipart_upload.return_value = {"UploadId": "up-fail"}
+    mock_s3_fail.upload_part.side_effect = [{"ETag": '"p1"'}, _make_client_error("AccessDenied", 403)]
+    backend_fail = _make_backend(mock_s3_fail)
+
+    with pytest.raises(RemoteLockError):
+        backend_fail.stage_package_artifacts("p", "r2", {"huge.bin": str(art_file)})
+    mock_s3_fail.abort_multipart_upload.assert_called_once()
+
+    # 3. Exceeding _S3_MULTIPART_MAX_BYTES raises RemoteStorageError before upload
+    monkeypatch.setattr(s3_mod, "_S3_MULTIPART_MAX_BYTES", 1000)
+    mock_s3_over = MagicMock()
+    backend_over = _make_backend(mock_s3_over)
+    with pytest.raises(RemoteStorageError, match="exceeds maximum supported multipart upload size"):
+        backend_over.stage_package_artifacts("p", "r3", {"huge.bin": str(art_file)})
+    assert mock_s3_over.create_multipart_upload.call_count == 0
+
+
+def test_s3_single_put_size_boundary(tmp_path, monkeypatch):
+    """Batch 6A: Verify <= _S3_SINGLE_PUT_MAX_BYTES uses put_object and +1 byte uses multipart."""
+    import src.storage.s3_storage_backend as s3_mod
+
+    assert s3_mod._S3_SINGLE_PUT_MAX_BYTES == 5_000_000_000
+    monkeypatch.setattr(s3_mod, "_S3_SINGLE_PUT_MAX_BYTES", 100)
+    monkeypatch.setattr(s3_mod, "_S3_MULTIPART_CHUNK_BYTES", 64)
+    monkeypatch.setattr(s3_mod, "_S3_MULTIPART_MAX_BYTES", 200)
+
+    # Below (99 B) and exactly at (100 B) threshold -> put_object
+    for size in (99, 100):
+        f = tmp_path / f"obj_{size}.bin"
+        f.write_bytes(b"x" * size)
+        mock_s3 = MagicMock()
+        mock_s3.put_object.return_value = {"ETag": '"put-etag"'}
+        _make_backend(mock_s3).stage_package_artifacts("p", f"r_{size}", {"obj.bin": str(f)})
+        assert mock_s3.put_object.call_count == 1
+        assert mock_s3.create_multipart_upload.call_count == 0
+
+    # One byte above threshold (101 B) -> multipart upload
+    f_over = tmp_path / "obj_101.bin"
+    f_over.write_bytes(b"x" * 101)
+    mock_s3_mp = MagicMock()
+    mock_s3_mp.create_multipart_upload.return_value = {"UploadId": "up-101"}
+    mock_s3_mp.upload_part.side_effect = [{"ETag": '"p1"'}, {"ETag": '"p2"'}]
+    mock_s3_mp.complete_multipart_upload.return_value = {"ETag": '"mp-etag"'}
+    _make_backend(mock_s3_mp).stage_package_artifacts("p", "r_101", {"obj.bin": str(f_over)})
+    assert mock_s3_mp.put_object.call_count == 0
+    assert mock_s3_mp.create_multipart_upload.call_count == 1
+    assert mock_s3_mp.upload_part.call_count == 2
+
+
+class _BoundedStreamingBody:
+    """Mock S3 Body that rejects unbounded read() and tracks chunked reads and close()."""
+
+    def __init__(self, data: bytes, fail_after_chunks: int | None = None):
+        self._buf = io.BytesIO(data)
+        self._fail_after = fail_after_chunks
+        self._chunk_calls = 0
+        self.closed = False
+
+    def read(self, amt: int = -1) -> bytes:
+        if amt is None or amt < 0:
+            raise AssertionError("Unbounded Body.read() is forbidden during streaming verification")
+        self._chunk_calls += 1
+        if self._fail_after is not None and self._chunk_calls > self._fail_after:
+            raise OSError("Simulated stream failure")
+        return self._buf.read(amt)
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def test_s3_verify_remote_artifacts_streams_chunks_and_closes_body():
+    """Batch 2: verify_remote_artifacts streams bounded chunks (>1 MiB, empty, mismatch) and always closes Body."""
+    large_data = b"VERIFY_STREAM_" * 85000  # ~1.19 MiB > 1 MiB
+    large_sha = hashlib.sha256(large_data).hexdigest()
+    empty_sha = hashlib.sha256(b"").hexdigest()
+
+    body_large = _BoundedStreamingBody(large_data)
+    body_empty = _BoundedStreamingBody(b"")
+    body_mismatch = _BoundedStreamingBody(b"corrupt")
+
+    mock_s3 = MagicMock()
+    mock_s3.get_object.side_effect = [
+        {"Body": body_large},
+        {"Body": body_empty},
+        {"Body": body_mismatch},
+    ]
+    backend = _make_backend(mock_s3)
+
+    ok, mismatches = backend.verify_remote_artifacts(
+        "p",
+        "r1",
+        {"large.bin": large_sha, "empty.bin": empty_sha, "bad.bin": large_sha},
+    )
+    assert ok is False
+    assert len(mismatches) == 1
+    assert "bad.bin" in mismatches[0]
+    assert body_large.closed and body_empty.closed and body_mismatch.closed
+
+    # Verify body.close() is still called if reading/hashing raises an exception
+    body_err = _BoundedStreamingBody(large_data, fail_after_chunks=2)
+    mock_s3_err = MagicMock()
+    mock_s3_err.get_object.return_value = {"Body": body_err}
+    backend_err = _make_backend(mock_s3_err)
+
+    with pytest.raises(OSError, match="Simulated stream failure"):
+        backend_err.verify_remote_artifacts("p", "r2", {"err.bin": large_sha})
+    assert body_err.closed is True

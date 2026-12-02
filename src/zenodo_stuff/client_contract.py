@@ -6,10 +6,10 @@ adapters (such as ``ZenodoSandboxAdapter``) must implement and that
 ``DepositOrchestrator`` depends on.
 """
 
-from abc import ABC, abstractmethod
 from typing import Optional
+from abc import ABC, abstractmethod
 
-from src.deposit_metadata import DepositMetadata
+from src.archive.deposit_metadata import DepositMetadata
 from src.zenodo_stuff.models import DepositReceipt
 
 

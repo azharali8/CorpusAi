@@ -7,7 +7,7 @@ Verifies:
 4. Screenshot comparison metrics with identical and different images.
 5. Optional Pillow import error behavior when Pillow is uninstalled.
 6. Importing src.utils.browser without starting replay server or importing heavy networking.
-7. Re-export backward compatibility from src.replay_server.
+7. Re-export backward compatibility from src.replay.replay_server.
 """
 
 import os
@@ -86,9 +86,10 @@ def test_find_portable_browser_candidate_locations(monkeypatch):
 
 def test_find_portable_browser_not_found_raises_runtime_error(monkeypatch):
     """When no browser executable exists anywhere, raise RuntimeError with guidance."""
+    from pathlib import Path
     monkeypatch.delenv("CORPUSAI_BROWSER_PATH", raising=False)
     monkeypatch.setattr(shutil, "which", lambda cmd: None)
-    monkeypatch.setattr(os.path, "isfile", lambda p: False)
+    monkeypatch.setattr(Path, "is_file", lambda self: False)
 
     with pytest.raises(RuntimeError, match="No Chromium-compatible browser binary found"):
         find_portable_browser()
@@ -194,8 +195,8 @@ def test_compare_screenshots_pillow_optional(tmp_path, monkeypatch):
 
 
 def test_backward_compatibility_reexports_from_replay_server():
-    """All 3 browser functions are cleanly accessible via src.replay_server."""
-    from src.replay_server import (
+    """All 3 browser functions are cleanly accessible via src.replay.replay_server."""
+    from src.replay.replay_server import (
         compare_screenshots as rs_compare,
         find_portable_browser as rs_find,
         get_browser_isolation_flags as rs_flags,

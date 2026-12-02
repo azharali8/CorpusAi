@@ -25,11 +25,11 @@ import os
 from typing import Dict, List, Optional, Tuple
 import pytest
 
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.archive_package import PackageVerifier
-from src.catalog_recovery import validate_baseline_integrity, BaselineIntegrityError
-from src.portal_state import PortalState
-from src.remote_storage_contract import (
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.archive_package import PackageVerifier
+from src.archive.catalog_recovery import validate_baseline_integrity, BaselineIntegrityError
+from src.archive.portal_state import PortalState
+from src.storage.remote_storage_contract import (
     BaselinePointer,
     PortalControlRecord,
     RemoteStorageContract,

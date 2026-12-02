@@ -9,6 +9,7 @@ Guarantees 100% schema parity without creating separate tables or migrations.
 """
 
 from typing import List, Optional
+
 from sqlalchemy import (
     ForeignKeyConstraint,
     Integer,

@@ -13,10 +13,10 @@ import os
 import pytest
 from typing import Any, Dict, List
 
-from src.portal_state import ArticleState, ArchivePageState, PortalState
-from src.incremental_run import IncrementalRun
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.run_comparison import IncrementalDiff, RunComparisonEngine
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
+from src.archive.incremental_run import IncrementalRun
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.run_comparison import IncrementalDiff, RunComparisonEngine
 from src.crawling_logic.incremental_archive_policy import (
     IncrementalArchivePolicy,
     IncrementalCrawlBudget,

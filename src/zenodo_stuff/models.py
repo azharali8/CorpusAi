@@ -14,9 +14,9 @@ Do not use ``"UNKNOWN"`` when no error exists, and do not leave
 ``transition_to()`` enforces this rule automatically.
 """
 
-from dataclasses import asdict, dataclass, field
 import datetime
 from enum import Enum
+from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Set
 
 
@@ -103,14 +103,12 @@ class UploadedArtifactRecord:
     ``remote_md5``      — canonical field.  Stores the hex MD5 string with the
                           provider prefix (``md5:``) stripped.  Used for all
                           integrity comparisons.
-    ``remote_checksum`` — **deprecated storage field**.  Retained as an
-                          optional dataclass field so that legacy JSON receipts
-                          whose dicts contain the key can be round-tripped
-                          without raising ``TypeError``.  New serialization
-                          does **not** write this key; callers must use
-                          ``remote_md5``.  If you need the raw provider value
-                          (e.g. ``"md5:<hex>"``), reconstruct it from
-                          ``remote_md5``.
+    ``remote_checksum`` — **removed legacy key**.  Not a dataclass field.
+                          ``from_dict()`` accepts and strips this key from
+                          legacy JSON receipts so deserialization does not
+                          raise ``TypeError``, promoting it to ``remote_md5``
+                          when ``remote_md5`` is absent.  New serialization
+                          never writes ``remote_checksum``.
     """
 
     filename: str
@@ -142,14 +140,10 @@ class UploadedArtifactRecord:
         ----------------------------
         * If only ``remote_checksum`` is present (legacy receipt), copy its
           stripped value to ``remote_md5`` before constructing the object.
-        * If both fields are present and disagree, ``remote_md5`` wins and a
-          warning note is recorded via the ``remote_md5`` value itself — the
-          conflicting ``remote_checksum`` is not silently discarded; it is
-          preserved in the returned object as ``_legacy_remote_checksum``
-          **only in the returned dict** so that callers can detect and log it.
-          The constructed dataclass always uses ``remote_md5`` as the
-          authoritative value.
-        * ``remote_checksum`` is consumed and not stored in the dataclass.
+        * If both fields are present and disagree, ``remote_md5`` wins; a
+          warning is logged and the conflicting ``remote_checksum`` is
+          discarded.
+        * ``remote_checksum`` is consumed and never stored in the dataclass.
         """
         d = dict(data)
         raw_checksum = d.pop("remote_checksum", None)

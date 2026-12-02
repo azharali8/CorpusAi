@@ -5,14 +5,14 @@ Unit and integration tests for Rule Repair and Mock Rule Generator (Phase 2).
 import glob
 import os
 import pytest
-from src.extractor import DeterministicExtractor
-from src.rule_generator import (
+from src.extraction.extractor import DeterministicExtractor
+from src.extraction.rule_generator import (
     MockRuleGenerator,
     SchemaValidationError,
     validate_rule_proposal,
 )
-from src.rule_repair import RuleRepairManager
-from src.selector_validator import SelectorValidator
+from src.extraction.rule_repair import RuleRepairManager
+from src.extraction.selector_validator import SelectorValidator
 
 MODIFIED_HTML_DIR = os.path.join(
     os.path.dirname(__file__), "..", "data", "modified_html"

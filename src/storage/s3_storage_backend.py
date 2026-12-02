@@ -25,21 +25,21 @@ of write (same guarantee as the MockRemoteStorageBackend).  The PreconditionFail
 should treat this as a CAS conflict and not retry blindly.
 """
 
-import datetime
+import os
 import json
-import logging
-from pathlib import Path
 import time
+import logging
+import datetime
 import threading
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-
-from src.utils.crypto import sha256_bytes
 
 import boto3
 from botocore.exceptions import ClientError
 
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.remote_storage_contract import (
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.utils.crypto import _hash_stream, sha256_bytes, sha256_file
+from src.storage.remote_storage_contract import (
     BaselinePointer,
     LeaseInfo,
     PortalControlRecord,
@@ -50,8 +50,6 @@ from src.remote_storage_contract import (
     RemoteStorageContract,
     RemoteStorageError,
 )
-
-import os
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +66,10 @@ TRANSIENT_CODES = frozenset([
     "InternalError",
     "SlowDown",
 ])
+
+_S3_SINGLE_PUT_MAX_BYTES: int = 5_000_000_000  # 5 GB S3 PutObject limit
+_S3_MULTIPART_CHUNK_BYTES: int = 8 * 1024 * 1024  # 8 MiB bounded part buffer
+_S3_MULTIPART_MAX_BYTES: int = _S3_MULTIPART_CHUNK_BYTES * 10000  # 10,000-part S3 limit (~78.125 GiB)
 
 
 class RemoteConditionalConflictError(RemoteCasConflictError):
@@ -419,7 +421,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
                 ),
                 updated_at=now_iso,
             )
-            data_bytes = json.dumps(record.to_dict(), indent=2).encode("utf-8")
+            data_bytes = json.dumps(record.to_dict(), indent=2).encode("UTF-8")
             try:
                 new_etag = self._put_object_conditional(
                     control_key, data_bytes, if_none_match=True
@@ -440,7 +442,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
                 return False, None, None
 
         # Record exists — check if we can take the lease
-        record = PortalControlRecord.from_dict(json.loads(body.decode("utf-8")))
+        record = PortalControlRecord.from_dict(json.loads(body.decode("UTF-8")))
         if not record.lease.is_expired(now_iso):
             # Lease is actively held by someone else
             return False, record, current_etag
@@ -456,7 +458,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
             ttl_seconds=ttl_seconds,
         )
         record.updated_at = now_iso
-        data_bytes = json.dumps(record.to_dict(), indent=2).encode("utf-8")
+        data_bytes = json.dumps(record.to_dict(), indent=2).encode("UTF-8")
         try:
             new_etag = self._put_object_conditional(
                 control_key, data_bytes, if_match_etag=current_etag
@@ -498,7 +500,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         if current_etag != expected_control_etag:
             return False, None
 
-        record = PortalControlRecord.from_dict(json.loads(body.decode("utf-8")))
+        record = PortalControlRecord.from_dict(json.loads(body.decode("UTF-8")))
 
         # Ownership and generation guards
         if record.lease.lease_owner_id != runner_id:
@@ -523,7 +525,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         record.updated_at = now_iso
         # Invariant: fencing_generation and baseline_generation are NOT advanced
 
-        data_bytes = json.dumps(record.to_dict(), indent=2).encode("utf-8")
+        data_bytes = json.dumps(record.to_dict(), indent=2).encode("UTF-8")
         try:
             new_etag = self._put_object_conditional(
                 control_key, data_bytes, if_match_etag=current_etag
@@ -534,7 +536,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
             logger.info("409 ConditionalRequestConflict on lease renewal; re-evaluating state for %s", portal_id)
             try:
                 refreshed_body, refreshed_etag = self._get_object(control_key)
-                refreshed_record = PortalControlRecord.from_dict(json.loads(refreshed_body.decode("utf-8")))
+                refreshed_record = PortalControlRecord.from_dict(json.loads(refreshed_body.decode("UTF-8")))
                 if (
                     refreshed_record.lease.lease_owner_id == runner_id
                     and refreshed_record.fencing_generation == fencing_generation
@@ -545,7 +547,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
                     refreshed_record.lease.expires_at = expires_dt.isoformat()
                     refreshed_record.control_version += 1
                     refreshed_record.updated_at = now_iso
-                    retry_bytes = json.dumps(refreshed_record.to_dict(), indent=2).encode("utf-8")
+                    retry_bytes = json.dumps(refreshed_record.to_dict(), indent=2).encode("UTF-8")
                     retry_etag = self._put_object_conditional(
                         control_key, retry_bytes, if_match_etag=refreshed_etag
                     )
@@ -588,7 +590,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         if current_etag != expected_control_etag:
             return False
 
-        record = PortalControlRecord.from_dict(json.loads(body.decode("utf-8")))
+        record = PortalControlRecord.from_dict(json.loads(body.decode("UTF-8")))
 
         if record.lease.lease_owner_id != runner_id:
             return False
@@ -606,7 +608,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         record.control_version += 1
         record.updated_at = now_iso
 
-        data_bytes = json.dumps(record.to_dict(), indent=2).encode("utf-8")
+        data_bytes = json.dumps(record.to_dict(), indent=2).encode("UTF-8")
         try:
             self._put_object_conditional(
                 control_key, data_bytes, if_match_etag=current_etag
@@ -640,7 +642,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
 
         Returns (control_record, control_etag, catalog, catalog_etag, deposit_data).
         """
-        os.makedirs(target_dir, exist_ok=True)
+        Path(target_dir).mkdir(parents=True, exist_ok=True)
 
         control_record: Optional[PortalControlRecord] = None
         control_etag: Optional[str] = None
@@ -652,7 +654,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         control_key = self._control_key(portal_id)
         try:
             body, control_etag = self._get_object(control_key)
-            c_dict = json.loads(body.decode("utf-8"))
+            c_dict = json.loads(body.decode("UTF-8"))
             local_control_path = Path(target_dir) / "portal_control.json"
             with open(local_control_path, "w", encoding="UTF-8") as fh:
                 json.dump(c_dict, fh, indent=2)
@@ -667,7 +669,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         catalog_key = self._catalog_key(portal_id)
         try:
             body, catalog_etag = self._get_object(catalog_key)
-            cat_dict = json.loads(body.decode("utf-8"))
+            cat_dict = json.loads(body.decode("UTF-8"))
             local_cat_path = Path(target_dir) / "catalog.json"
             with open(local_cat_path, "w", encoding="UTF-8") as fh:
                 json.dump(cat_dict, fh, indent=2)
@@ -729,7 +731,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         deposit_key = self._deposit_key(portal_id)
         try:
             body, _ = self._get_object(deposit_key)
-            deposit_data = json.loads(body.decode("utf-8"))
+            deposit_data = json.loads(body.decode("UTF-8"))
             local_dep_path = Path(target_dir) / "deposit_registry.json"
             with open(local_dep_path, "w", encoding="UTF-8") as fh:
                 json.dump(deposit_data, fh, indent=2)
@@ -765,26 +767,46 @@ class S3RemoteStorageBackend(RemoteStorageContract):
             s3_key = self._artifact_key(portal_id, run_id, norm_rel)
 
             try:
-                with open(local_abs_path, "rb") as fh:
-                    file_bytes = fh.read()
+                file_size = Path(local_abs_path).stat().st_size
+                if file_size > _S3_MULTIPART_MAX_BYTES:
+                    raise RemoteStorageError(
+                        f"Artifact '{norm_rel}' size ({file_size} bytes) exceeds maximum "
+                        f"supported multipart upload size ({_S3_MULTIPART_MAX_BYTES} bytes)."
+                    )
+                sha256 = sha256_file(local_abs_path)
             except OSError as e:
                 raise RemoteStorageError(
                     f"Cannot read local artifact '{local_abs_path}': {e}"
                 ) from e
 
-            sha256 = sha256_bytes(file_bytes)
             meta = {"sha256": sha256}
 
             try:
-                resp = self._retry_s3_op(
-                    self._s3.put_object,
-                    Bucket=self.bucket,
-                    Key=s3_key,
-                    Body=file_bytes,
-                    ContentType="application/octet-stream",
-                    Metadata=meta,
-                )
-                etag = _strip_etag(resp.get("ETag", ""))
+                with open(local_abs_path, "rb") as fh:
+                    if file_size <= _S3_SINGLE_PUT_MAX_BYTES:
+                        def _put_once():
+                            fh.seek(0)
+                            return self._s3.put_object(
+                                Bucket=self.bucket,
+                                Key=s3_key,
+                                Body=fh,
+                                ContentLength=file_size,
+                                ContentType="application/octet-stream",
+                                Metadata=meta,
+                            )
+
+                        resp = self._retry_s3_op(_put_once)
+                        etag = _strip_etag(resp.get("ETag", ""))
+                    else:
+                        etag = self._multipart_upload_stream(
+                            s3_key=s3_key,
+                            fh=fh,
+                            meta=meta,
+                        )
+            except OSError as e:
+                raise RemoteStorageError(
+                    f"Cannot read local artifact '{local_abs_path}': {e}"
+                ) from e
             except ClientError as e:
                 code = e.response["Error"]["Code"]
                 if code in ("403", "AccessDenied", "ForbiddenException"):
@@ -795,7 +817,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
 
             result[norm_rel] = RemoteArtifactMetadata(
                 key=s3_key,
-                size=len(file_bytes),
+                size=file_size,
                 etag=etag,
                 sha256=sha256,
                 content_type="application/octet-stream",
@@ -803,6 +825,61 @@ class S3RemoteStorageBackend(RemoteStorageContract):
             )
 
         return result
+
+    def _multipart_upload_stream(
+        self,
+        s3_key: str,
+        fh,
+        meta: Dict[str, str],
+    ) -> str:
+        """Stream an oversized artifact (>5 GiB) via S3 multipart upload with bounded 8 MiB parts."""
+        create_resp = self._retry_s3_op(
+            self._s3.create_multipart_upload,
+            Bucket=self.bucket,
+            Key=s3_key,
+            ContentType="application/octet-stream",
+            Metadata=meta,
+        )
+        upload_id = create_resp["UploadId"]
+        parts: List[Dict[str, Any]] = []
+        part_number = 1
+        try:
+            while True:
+                chunk = fh.read(_S3_MULTIPART_CHUNK_BYTES)
+                if not chunk:
+                    break
+
+                def _upload_part_once(pn=part_number, data=chunk):
+                    return self._s3.upload_part(
+                        Bucket=self.bucket,
+                        Key=s3_key,
+                        UploadId=upload_id,
+                        PartNumber=pn,
+                        Body=data,
+                    )
+
+                part_resp = self._retry_s3_op(_upload_part_once)
+                parts.append({"PartNumber": part_number, "ETag": part_resp["ETag"]})
+                part_number += 1
+
+            complete_resp = self._retry_s3_op(
+                self._s3.complete_multipart_upload,
+                Bucket=self.bucket,
+                Key=s3_key,
+                UploadId=upload_id,
+                MultipartUpload={"Parts": parts},
+            )
+            return _strip_etag(complete_resp.get("ETag", ""))
+        except BaseException:
+            try:
+                self._s3.abort_multipart_upload(
+                    Bucket=self.bucket,
+                    Key=s3_key,
+                    UploadId=upload_id,
+                )
+            except Exception as abort_err:
+                logger.warning("Failed to abort multipart upload %s for %s: %s", upload_id, s3_key, abort_err)
+            raise
 
     # ------------------------------------------------------------------
     # verify_remote_artifacts
@@ -832,7 +909,14 @@ class S3RemoteStorageBackend(RemoteStorageContract):
                 resp = self._retry_s3_op(
                     self._s3.get_object, Bucket=self.bucket, Key=s3_key
                 )
-                body = resp["Body"].read()
+                body_stream = resp["Body"]
+                try:
+                    digests, _ = _hash_stream(body_stream, "sha256")
+                    actual_sha256 = digests[0]
+                finally:
+                    close_fn = getattr(body_stream, "close", None)
+                    if callable(close_fn):
+                        close_fn()
             except ClientError as e:
                 code = e.response["Error"]["Code"]
                 if code == "NoSuchKey":
@@ -843,7 +927,6 @@ class S3RemoteStorageBackend(RemoteStorageContract):
                 )
                 continue
 
-            actual_sha256 = sha256_bytes(body)
             if actual_sha256 != expected_sha256:
                 mismatches.append(
                     f"Checksum mismatch for {norm_rel}: "
@@ -883,7 +966,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
             details=details,
         )
         q_key = self._quarantine_key(portal_id, quarantine_id)
-        data_bytes = json.dumps(rec.to_dict(), indent=2).encode("utf-8")
+        data_bytes = json.dumps(rec.to_dict(), indent=2).encode("UTF-8")
         try:
             self._retry_s3_op(
                 self._s3.put_object,
@@ -945,7 +1028,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
             return False, None, None
 
         ctrl_record = PortalControlRecord.from_dict(
-            json.loads(ctrl_body.decode("utf-8"))
+            json.loads(ctrl_body.decode("UTF-8"))
         )
         if ctrl_record.lease.lease_owner_id != runner_id:
             return False, None, None
@@ -960,7 +1043,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         )
         now_iso = now_dt.isoformat()
 
-        cat_bytes = json.dumps(catalog.to_dict(), indent=2).encode("utf-8")
+        cat_bytes = json.dumps(catalog.to_dict(), indent=2).encode("UTF-8")
         try:
             if expected_catalog_etag is None:
                 new_cat_etag = self._put_object_conditional(
@@ -987,7 +1070,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         ctrl_record.catalog_head_etag = new_cat_etag
         ctrl_record.updated_at = now_iso
 
-        ctrl_bytes = json.dumps(ctrl_record.to_dict(), indent=2).encode("utf-8")
+        ctrl_bytes = json.dumps(ctrl_record.to_dict(), indent=2).encode("UTF-8")
         try:
             new_ctrl_etag = self._put_object_conditional(
                 control_key, ctrl_bytes, if_match_etag=expected_control_etag
@@ -1004,7 +1087,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
             )
             try:
                 verify_body, verify_etag = self._get_object(control_key)
-                verified_record = PortalControlRecord.from_dict(json.loads(verify_body.decode("utf-8")))
+                verified_record = PortalControlRecord.from_dict(json.loads(verify_body.decode("UTF-8")))
                 if (
                     verified_record.baseline.latest_successful_run_id == run_id
                     and verified_record.baseline.committed_by_generation == fencing_generation
@@ -1043,7 +1126,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         cat_dict: Dict[str, Any] = {"portal_id": portal_id, "runs": {}}
         try:
             body, current_cat_etag = self._get_object(catalog_key)
-            cat_dict = json.loads(body.decode("utf-8"))
+            cat_dict = json.loads(body.decode("UTF-8"))
         except ClientError as e:
             code = e.response["Error"]["Code"]
             if code != "NoSuchKey":
@@ -1068,7 +1151,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         catalog.register_run(verified_run_entry, is_successful=True)
         catalog.latest_successful_run_id = target_baseline_id
 
-        cat_bytes = json.dumps(catalog.to_dict(), indent=2).encode("utf-8")
+        cat_bytes = json.dumps(catalog.to_dict(), indent=2).encode("UTF-8")
         try:
             if current_cat_etag is None:
                 new_etag = self._put_object_conditional(
@@ -1097,7 +1180,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         Returns ``True`` on success, ``False`` on failure.
         """
         dep_key = self._deposit_key(portal_id)
-        data_bytes = json.dumps(registry_data, indent=2).encode("utf-8")
+        data_bytes = json.dumps(registry_data, indent=2).encode("UTF-8")
         try:
             self._put_object_unconditional(dep_key, data_bytes)
             return True

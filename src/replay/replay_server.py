@@ -12,24 +12,24 @@ Provides:
 4. Live network barrier: strictly guarantees no live HTTP/HTTPS calls occur during replay.
 """
 
-from dataclasses import dataclass, field
-import http.server
 import io
-import json
-import logging
 import os
 import re
-import socketserver
-import threading
-from typing import Any, Dict, List, Optional
-
-from src.utils.crypto import sha256_bytes
-from urllib.parse import parse_qs, urljoin, urlparse, urlsplit, urlunsplit
+import json
+import logging
 import zipfile
+import threading
+import http.server
+import socketserver
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+from urllib.parse import parse_qs, urljoin, urlparse, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 from warcio.archiveiterator import ArchiveIterator
 
+from src.utils.crypto import sha256_bytes
 from src.utils.browser import (
     compare_screenshots,
     find_portable_browser,
@@ -114,7 +114,7 @@ class ReplayArchive:
         Load resources from a .warc, .warc.gz, or .wacz file.
         Returns count of response records indexed.
         """
-        if not os.path.exists(file_path):
+        if not Path(file_path).exists():
             raise FileNotFoundError(f"Archive file not found: {file_path}")
 
         ext = file_path.lower()
@@ -126,7 +126,7 @@ class ReplayArchive:
         else:
             raise ValueError(f"Unsupported archive format: {file_path}")
 
-        self.source_archives.append(os.path.abspath(file_path))
+        self.source_archives.append(str(Path(file_path).absolute()))
         return count
 
     def _load_warc(self, warc_path: str) -> int:
@@ -134,7 +134,7 @@ class ReplayArchive:
         with open(warc_path, "rb") as stream:
             for record in ArchiveIterator(stream):
                 if record.rec_type == "response":
-                    if self._index_warc_record(record, source_file=os.path.basename(warc_path)):
+                    if self._index_warc_record(record, source_file=Path(warc_path).name):
                         count += 1
         return count
 
@@ -144,7 +144,7 @@ class ReplayArchive:
             # Check for pages list
             if "pages/pages.jsonl" in zf.namelist():
                 try:
-                    pages_text = zf.read("pages/pages.jsonl").decode("utf-8", errors="replace")
+                    pages_text = zf.read("pages/pages.jsonl").decode("UTF-8", errors="replace")
                     for line in pages_text.strip().split("\n"):
                         if not line.strip():
                             continue
@@ -165,7 +165,7 @@ class ReplayArchive:
                     stream = io.BytesIO(warc_bytes)
                     for record in ArchiveIterator(stream):
                         if record.rec_type == "response":
-                            if self._index_warc_record(record, source_file=f"{os.path.basename(wacz_path)}!{name}"):
+                            if self._index_warc_record(record, source_file=f"{Path(wacz_path).name}!{name}"):
                                 count += 1
         return count
 
@@ -275,7 +275,7 @@ class ReplayArchive:
         captured HTML payloads stored in their metadata (e.g. raw_html or full_html).
         Articles without stored HTML payloads are NOT fabricated as synthetic HTML pages.
         """
-        if not os.path.exists(portal_state_path):
+        if not Path(portal_state_path).exists():
             raise FileNotFoundError(f"Portal state file not found: {portal_state_path}")
 
         count = 0
@@ -290,10 +290,10 @@ class ReplayArchive:
             if html_content:
                 self.add_resource(
                     uri=art_url,
-                    payload=html_content.encode("utf-8") if isinstance(html_content, str) else html_content,
+                    payload=html_content.encode("UTF-8") if isinstance(html_content, str) else html_content,
                     content_type="text/html; charset=utf-8",
                     status_code=200,
-                    source_file=f"portal_state:{os.path.basename(portal_state_path)}",
+                    source_file=f"portal_state:{Path(portal_state_path).name}",
                 )
                 count += 1
         return count
@@ -524,18 +524,18 @@ class ReplayHTTPHandler(http.server.BaseHTTPRequestHandler):
         # Rewrite HTML and CSS for browser replay
         if resource.is_html:
             try:
-                html_str = payload.decode("utf-8", errors="replace")
+                html_str = payload.decode("UTF-8", errors="replace")
                 rewritten_html = self.rewriter.rewrite_html(html_str, page_url=resource.uri)
-                payload = rewritten_html.encode("utf-8")
+                payload = rewritten_html.encode("UTF-8")
                 content_type = "text/html; charset=utf-8"
             except Exception as e:
                 logger.warning(f"Failed to rewrite HTML for {target_url}: {e}")
 
         elif resource.is_css:
             try:
-                css_str = payload.decode("utf-8", errors="replace")
+                css_str = payload.decode("UTF-8", errors="replace")
                 rewritten_css = self.rewriter.rewrite_css(css_str, base_url=resource.uri)
-                payload = rewritten_css.encode("utf-8")
+                payload = rewritten_css.encode("UTF-8")
                 content_type = "text/css; charset=utf-8"
             except Exception as e:
                 logger.warning(f"Failed to rewrite CSS for {target_url}: {e}")
@@ -572,9 +572,9 @@ class ReplayHTTPHandler(http.server.BaseHTTPRequestHandler):
 </html>"""
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(html.encode("utf-8"))))
+        self.send_header("Content-Length", str(len(html.encode("UTF-8"))))
         self.end_headers()
-        self.wfile.write(html.encode("utf-8"))
+        self.wfile.write(html.encode("UTF-8"))
 
     def _send_not_found(self, requested_url: str, reason: str) -> None:
         """Explicit 404 response stating missing archive resource without live network fallback."""
@@ -584,7 +584,7 @@ class ReplayHTTPHandler(http.server.BaseHTTPRequestHandler):
             "reason": reason,
             "live_network_fallback": False,
             "message": "CorpusAI Replay Server strictly prohibits live network fallback. All missing resources are reported rather than retrieved from the source website.",
-        }, indent=2).encode("utf-8")
+        }, indent=2).encode("UTF-8")
 
         self.send_response(404)
         self.send_header("Content-Type", "application/json")

@@ -3,7 +3,7 @@ Unit tests for HTML Preprocessor module.
 """
 
 import pytest
-from src.html_preprocessor import preprocess_html
+from src.extraction.html_preprocessor import preprocess_html
 
 
 def test_preprocessing_strips_scripts_and_styles():

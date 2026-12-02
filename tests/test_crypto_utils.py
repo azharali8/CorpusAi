@@ -12,6 +12,7 @@ from src.utils.crypto import (
     _create_hasher,
     _hash_file,
     _hash_stream,
+    _validate_chunk_size,
     compute_file_md5_and_sha256,
     hash_bytes,
     md5_bytes,
@@ -260,9 +261,9 @@ def test_create_hasher_unsupported_algorithm():
         _create_hasher("sha3_unsupported_xyz")
 
 
-def test_multithreaded_hashing_parity(tmp_path):
-    """Verify multithreaded=True MtHasher pipeline produces exact digest and byte count parity."""
-    payload = b"MtHasher multithreaded pipeline parity verification " * 1024
+def test_multithreaded_argument_compatibility(tmp_path):
+    """Verify multithreaded=True remains accepted for backward compatibility and matches sequential hashing."""
+    payload = b"multithreaded argument compatibility verification " * 1024
     test_file = tmp_path / "mt_test.bin"
     test_file.write_bytes(payload)
 
@@ -323,3 +324,25 @@ def test_hash_stream_and_file_string_algorithm_argument(tmp_path):
     digests_seq, total_seq = _hash_file(f, ["md5", "sha256"])
     assert digests_seq == [md5_bytes(payload), sha256_bytes(payload)]
     assert total_seq == len(payload)
+
+
+def test_single_chunk_size_validation_per_normal_path(tmp_path):
+    """Verify each call path invokes _validate_chunk_size exactly once."""
+    f = tmp_path / "validate_once.bin"
+    f.write_bytes(b"validate once payload")
+
+    with patch("src.utils.crypto._validate_chunk_size", wraps=_validate_chunk_size) as spy:
+        _hash_stream(io.BytesIO(b"data"), ["sha256"], chunk_size=1024)
+        assert spy.call_count == 1
+
+    with patch("src.utils.crypto._validate_chunk_size", wraps=_validate_chunk_size) as spy:
+        _hash_file(f, ["sha256"], chunk_size=1024)
+        assert spy.call_count == 1
+
+    with patch("src.utils.crypto._validate_chunk_size", wraps=_validate_chunk_size) as spy:
+        compute_file_md5_and_sha256(f, chunk_size=1024, multithreaded=False)
+        assert spy.call_count == 1
+
+    with patch("src.utils.crypto._validate_chunk_size", wraps=_validate_chunk_size) as spy:
+        compute_file_md5_and_sha256(f, chunk_size=1024, multithreaded=True)
+        assert spy.call_count == 1
