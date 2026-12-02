@@ -5,10 +5,10 @@ Defines typed, deterministic metadata structures for crawl and replay executions
 preserving provenance, configuration hashes, artifact references, and review statuses.
 """
 
-from dataclasses import asdict, dataclass, field
-import datetime
 import json
+import datetime
 from typing import Any, Dict, List, Optional
+from dataclasses import asdict, dataclass, field
 
 from src.utils.crypto import sha256_bytes
 from src.utils.serialization import atomic_write_json, read_json
@@ -17,7 +17,7 @@ from src.utils.serialization import atomic_write_json, read_json
 def compute_config_hash(config: Dict[str, Any]) -> str:
     """Compute deterministic short SHA-256 hash of configuration parameters."""
     serialized = json.dumps(config, sort_keys=True, ensure_ascii=False)
-    return sha256_bytes(serialized.encode("utf-8"))[:8]
+    return sha256_bytes(serialized.encode("UTF-8"))[:8]
 
 
 def generate_run_id(timestamp_str: Optional[str] = None, config: Optional[Dict[str, Any]] = None) -> str:

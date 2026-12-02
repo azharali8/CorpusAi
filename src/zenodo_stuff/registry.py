@@ -9,15 +9,15 @@ deposit_registry.json is retired from being a writable runtime authority,
 retained only for explicit offline import, export, or archival interchange.
 """
 
-import datetime
 import json
 import logging
+import datetime
 from pathlib import Path
 from typing import Dict, Optional, Union
 
-from src.storage.sa_deposit_adapter import SADepositPersistenceAdapter
-from src.utils.serialization import atomic_write_json
 from src.zenodo_stuff.models import DepositReceipt
+from src.utils.serialization import atomic_write_json
+from src.storage.sa_deposit_adapter import SADepositPersistenceAdapter
 
 logger = logging.getLogger("corpusai.deposit.registry")
 

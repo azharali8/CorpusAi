@@ -9,7 +9,7 @@ Coverage:
 - Digest matches sha256_file() output
 - Missing-file propagates FileNotFoundError
 - Empty dict produces a single trailing newline
-- Backward-compat re-export from src.replay_validation
+- Backward-compat re-export from src.replay.replay_validation
 """
 
 import hashlib
@@ -170,15 +170,15 @@ class TestGenerateSha256Manifest:
 
 
 class TestReplayValidationBackwardCompat:
-    """generate_sha256_manifest must remain importable from src.replay_validation."""
+    """generate_sha256_manifest must remain importable from src.replay.replay_validation."""
 
     def test_importable_from_replay_validation(self):
-        from src.replay_validation import generate_sha256_manifest as rv_fn  # noqa: F401
+        from src.replay.replay_validation import generate_sha256_manifest as rv_fn  # noqa: F401
         assert callable(rv_fn)
 
     def test_same_output_as_utils_manifest(self, tmp_path):
         """Both re-exports produce identical output for the same input."""
-        from src.replay_validation import generate_sha256_manifest as rv_fn
+        from src.replay.replay_validation import generate_sha256_manifest as rv_fn
         content = b"compat test"
         (tmp_path / "compat.txt").write_bytes(content)
         files = {"compat.txt": str(tmp_path / "compat.txt")}
@@ -188,7 +188,7 @@ class TestReplayValidationBackwardCompat:
         assert result_utils == result_rv
 
     def test_compute_file_sha256_importable_from_replay_validation(self):
-        from src.replay_validation import compute_file_sha256  # noqa: F401
+        from src.replay.replay_validation import compute_file_sha256  # noqa: F401
         assert callable(compute_file_sha256)
 
 

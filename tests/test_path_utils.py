@@ -189,3 +189,29 @@ def test_candidate_resolution_runtimeerror_symlink_loop_converted(tmp_path, monk
 
     assert "loop_candidate.txt" in str(exc_info.value)
     assert isinstance(exc_info.value.__cause__, RuntimeError)
+
+
+def test_repeated_separators_and_canonical_posix_output(tmp_path):
+    """Repeated slashes and mixed separators normalize cleanly to canonical POSIX relative keys."""
+    target, key = resolve_contained_path(tmp_path, "metrics//sub///summary.json")
+    assert key == "metrics/sub/summary.json"
+    assert target == (tmp_path / "metrics" / "sub" / "summary.json").resolve().absolute()
+
+
+def test_internal_symlink_within_base_returns_canonical_relative_path(tmp_path):
+    """A symlink pointing to a target inside base is accepted and returns the canonical relative key."""
+    base_dir = tmp_path / "pkg"
+    real_dir = base_dir / "real_dir"
+    real_dir.mkdir(parents=True)
+    real_file = real_dir / "artifact.warc.gz"
+    real_file.write_bytes(b"warc")
+    link_file = base_dir / "alias.warc.gz"
+
+    try:
+        link_file.symlink_to(real_file)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation not supported in current environment/permissions")
+
+    target, key = resolve_contained_path(base_dir, "alias.warc.gz")
+    assert target == real_file.resolve().absolute()
+    assert key == "real_dir/artifact.warc.gz"

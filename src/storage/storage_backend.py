@@ -10,15 +10,15 @@ Provides:
   atomic-write and relative checksum conventions.
 """
 
-from abc import ABC, abstractmethod
-import datetime
-import json
-import logging
 import os
-from pathlib import Path
 import sys
+import json
 import time
-from typing import Dict, Optional, Union
+import logging
+import datetime
+from pathlib import Path
+from typing import Union
+from abc import ABC, abstractmethod
 
 logger = logging.getLogger("corpusai.storage")
 
@@ -92,7 +92,7 @@ class PortalLock:
                         "portal_id": self.portal_id,
                         "acquired_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                     }
-                    meta_bytes = json.dumps(meta).encode("utf-8")
+                    meta_bytes = json.dumps(meta).encode("UTF-8")
                     f.seek(1)
                     f.write(meta_bytes)
                     f.truncate(1 + len(meta_bytes))

@@ -4,7 +4,7 @@ Unit tests for Deterministic HTML Extractor (Phase 1).
 
 import os
 import pytest
-from src.extractor import DeterministicExtractor
+from src.extraction.extractor import DeterministicExtractor
 
 SAMPLE_HTML = """
 <!DOCTYPE html>

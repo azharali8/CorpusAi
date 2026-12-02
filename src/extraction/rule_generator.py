@@ -8,17 +8,17 @@ Provides:
 - OllamaRuleGenerator for real local LLM-assisted selector generation
 """
 
-from abc import ABC, abstractmethod
-import json
 import os
-from pathlib import Path
 import re
+import json
 import time
+from pathlib import Path
+from abc import ABC, abstractmethod
 from typing import Any, Dict, List, Optional, Set
 
 import requests
 
-from src.html_preprocessor import preprocess_html
+from src.extraction.html_preprocessor import preprocess_html
 
 ALLOWED_SELECTOR_TYPES: Set[str] = {"css", "xpath"}
 ALLOWED_RULE_KEYS: Set[str] = {"selector", "type", "description"}
@@ -254,7 +254,7 @@ class OllamaRuleGenerator(RuleGenerator):
         """
         prompt_path = Path(self.prompt_template_path)
         if prompt_path.is_file():
-            template = prompt_path.read_text(encoding="utf-8")
+            template = prompt_path.read_text(encoding="UTF-8")
         else:
             # Safe default template
             template = (

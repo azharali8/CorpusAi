@@ -5,7 +5,7 @@ Unit tests for Selector Validator (Phase 2).
 import glob
 import os
 import pytest
-from src.selector_validator import SelectorValidator, validate_selector
+from src.extraction.selector_validator import SelectorValidator, validate_selector
 
 RAW_HTML_DIR = os.path.join(
     os.path.dirname(__file__), "..", "data", "raw_html"

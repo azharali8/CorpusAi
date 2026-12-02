@@ -10,7 +10,7 @@ import os
 import pytest
 from bs4 import BeautifulSoup
 
-from src.article_inspector import (
+from src.extraction.article_inspector import (
     classify_image_role,
     classify_json_payload,
     compare_html_and_json_content,
@@ -18,7 +18,7 @@ from src.article_inspector import (
     extract_content_images,
     extract_referenced_assets,
 )
-from src.warc_utils import create_warc_response_file, extract_html_samples
+from src.replay.warc_utils import create_warc_response_file, extract_html_samples
 
 
 SAMPLE_POST_SLUG_JSON = [

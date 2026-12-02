@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 import requests
 
-from src.rule_generator import (
+from src.extraction.rule_generator import (
     GenerationError,
     OllamaRuleGenerator,
     SchemaValidationError,
@@ -103,7 +103,7 @@ def test_ollama_rejects_disallowed_keys_or_executable_code():
 def test_ground_truth_file_not_referenced_by_generator():
     """Ensure OllamaRuleGenerator does not import or load any ground truth file."""
     import inspect
-    import src.rule_generator as rg_module
+    import src.extraction.rule_generator as rg_module
 
     source = inspect.getsource(rg_module)
     assert "ground_truth" not in source

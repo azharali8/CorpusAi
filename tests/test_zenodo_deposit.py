@@ -30,16 +30,16 @@ import unittest.mock as mock
 
 import pytest
 
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.archive_package import (
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.archive_package import (
     ArchivePackager,
     PackageVerifier,
     CHECKSUMS_FILENAME,
     ENVIRONMENT_FILENAME,
     MANIFEST_FILENAME,
 )
-from src.deposit_metadata import Creator, DepositMetadata
-from src.zenodo_deposit import (
+from src.archive.deposit_metadata import Creator, DepositMetadata
+from src.zenodo_stuff.zenodo_deposit import (
     DepositOrchestrator,
     DepositReceipt,
     DepositRegistry,
@@ -126,7 +126,7 @@ def test_invalid_package_rejected_before_remote_creation(tmp_path):
     meta = _create_sample_metadata(tmp_path)
     adapter = ZenodoSandboxAdapter(api_token="dummy_token")
     registry = DepositRegistry(db_path=tmp_path / "deposit_state.db")
-    orchestrator = DepositOrchestrator(adapter, registry)
+    orchestrator = DepositOrchestrator(adapter, registry, verify_package_fn=PackageVerifier.verify_package)
 
     mock_create = mock.MagicMock()
     adapter.create_draft = mock_create
@@ -198,8 +198,8 @@ def test_artifact_uploads_streaming_and_handling(tmp_path):
         if req.method == "PUT":
             uploaded_files.append(req.full_url)
             # Zenodo Bucket API returns MD5 of uploaded file
-            # Simulate correct md5 based on request body
-            data = req.data
+            # Simulate correct md5 based on request body (bytes or file-like stream)
+            data = req.data.read() if hasattr(req.data, "read") else req.data
             md5_val = hashlib.md5(data).hexdigest()
             return MockHttpResponse(200, {"checksum": f"md5:{md5_val}", "id": "file-uuid"})
         return MockHttpResponse(200, {})
@@ -366,7 +366,7 @@ def test_upload_failure_leaves_local_package_intact_and_receipt_retryable(tmp_pa
             raise ConnectionResetError("Connection lost while streaming large WARC")
 
     client = FailingUploadClient(api_token="token")
-    orchestrator = DepositOrchestrator(client, registry)
+    orchestrator = DepositOrchestrator(client, registry, verify_package_fn=PackageVerifier.verify_package)
 
     receipt = orchestrator.deposit_package("wordpress-news", "run-20261023T010000Z-wordpr", pkg_dir, meta)
 
@@ -627,7 +627,7 @@ def test_reconciliation_finds_existing_unrecorded_draft(tmp_path):
     mock_create_draft = mock.MagicMock()
     adapter.create_draft = mock_create_draft
 
-    orchestrator = DepositOrchestrator(adapter, registry)
+    orchestrator = DepositOrchestrator(adapter, registry, verify_package_fn=PackageVerifier.verify_package)
     receipt = orchestrator.deposit_package("wordpress-news", "run-interrupted", pkg_dir, meta)
 
     assert receipt.remote_record_id == "9999"
@@ -668,7 +668,7 @@ def test_compute_package_fingerprint_and_receipt_streaming_multi_chunk(tmp_path)
     hash a multi-chunk checksums.sha256 (>64KB default chunk size) via streaming
     without memory exhaustion or digest discrepancy.
     """
-    from src.zenodo_deposit import compute_package_fingerprint
+    from src.zenodo_stuff.zenodo_deposit import compute_package_fingerprint
     from src.utils.crypto import sha256_file
 
     pkg_dir = tmp_path / "pkg_large"
@@ -990,3 +990,166 @@ def test_checksum_parsing_rejects_traversal_paths(tmp_path):
 
     with pytest.raises(ValueError, match="illegal or traversal path"):
         adapter.verify_remote_artifacts(receipt, pkg_dir)
+
+
+def test_zenodo_upload_streams_over_1mb_with_retry_rewind_and_close(tmp_path):
+    """Batch 2: Zenodo upload streams file-like body (>1 MiB), sets Content-Length, rewinds on retry, and closes handles."""
+    packager = ArchivePackager(archives_root=str(tmp_path / "archives"))
+    raw_warc = str(tmp_path / "large_content.warc.gz")
+    large_payload = b"WARC_STREAM_CHUNK_" * 70000  # ~1.26 MiB > 1 MiB
+    with open(raw_warc, "wb") as fh:
+        fh.write(large_payload)
+
+    pkg_dir, v_res = packager.package_run(
+        portal_id="wordpress-news",
+        run_id="run-stream-1mb",
+        mode="INCREMENTAL",
+        status="CONVERGED",
+        started_at="2026-10-23T01:00:00Z",
+        completed_at="2026-10-23T01:05:00Z",
+        content_html_warc=raw_warc,
+    )
+    assert v_res.is_valid
+
+    attempts_by_url: Dict[str, int] = {}
+    observed_bodies: List[Any] = []
+    observed_lengths: Dict[str, int] = {}
+
+    def streaming_transport(req):
+        if req.method == "PUT":
+            body = req.data
+            assert not isinstance(body, (bytes, bytearray)), "Upload must pass a file-like stream, not bytes"
+            assert hasattr(body, "read"), "Upload body must be a readable stream"
+            observed_bodies.append(body)
+
+            url = req.full_url
+            attempts_by_url[url] = attempts_by_url.get(url, 0) + 1
+            cl_header = req.get_header("Content-length")
+            assert cl_header is not None
+            observed_lengths[url] = int(cl_header)
+
+            # Read stream incrementally in 64 KiB chunks (simulate streaming transport)
+            hasher = hashlib.md5()
+            total_read = 0
+            while chunk := body.read(65536):
+                hasher.update(chunk)
+                total_read += len(chunk)
+
+            assert total_read == int(cl_header)
+
+            # Force a retry on the first PUT to the large WARC file after stream reached EOF
+            if "content_html.warc.gz" in url and attempts_by_url[url] == 1:
+                return MockHttpResponse(503, {"message": "Transient retry after stream consumed"})
+
+            return MockHttpResponse(200, {"checksum": f"md5:{hasher.hexdigest()}", "id": f"fid-{attempts_by_url[url]}"})
+        return MockHttpResponse(200, {})
+
+    adapter = ZenodoSandboxAdapter(
+        api_token="token",
+        max_retries=2,
+        http_transport=streaming_transport,
+        sleep_fn=lambda _: None,
+    )
+    receipt = DepositReceipt(
+        receipt_id="r-stream-1",
+        portal_id="wordpress-news",
+        run_id="run-stream-1mb",
+        package_fingerprint="fp-stream",
+        repository_target="zenodo",
+        environment="sandbox",
+        status=STATUS_DRAFT_CREATED,
+        created_at="2026-10-23T01:00:00Z",
+        updated_at="2026-10-23T01:00:00Z",
+        remote_record_id="999",
+        remote_bucket_url="https://sandbox.zenodo.org/api/files/bucket-stream",
+    )
+
+    updated = adapter.upload_artifacts(receipt, pkg_dir)
+    assert updated.status == STATUS_UPLOADED
+    warc_urls = [u for u in attempts_by_url if "content_html.warc.gz" in u]
+    assert len(warc_urls) == 1
+    assert attempts_by_url[warc_urls[0]] == 2, "Expected 1 retry on 503 with stream rewind"
+    warc_records = [r for k, r in updated.artifact_inventory.items() if "content_html.warc.gz" in k]
+    assert len(warc_records) == 1
+    warc_rec = warc_records[0]
+    assert warc_rec.filesize == len(large_payload)
+    assert warc_rec.local_md5 == hashlib.md5(large_payload).hexdigest()
+    assert warc_rec.local_sha256 == hashlib.sha256(large_payload).hexdigest()
+    assert warc_rec.remote_md5 == warc_rec.local_md5
+    assert all(b.closed for b in observed_bodies), "All opened upload file handles must be closed"
+
+
+def test_zenodo_upload_closes_file_handle_on_failure(tmp_path):
+    """Batch 2: Failed Zenodo upload still closes its opened file handle."""
+    pkg_dir = _create_valid_packaged_run(tmp_path)
+    captured_handles: List[Any] = []
+
+    def failing_transport(req):
+        if req.method == "PUT":
+            captured_handles.append(req.data)
+            return MockHttpResponse(401, {"message": "Unauthorized"})
+        return MockHttpResponse(200, {})
+
+    adapter = ZenodoSandboxAdapter(api_token="token", http_transport=failing_transport)
+    receipt = DepositReceipt(
+        receipt_id="r-fail-close",
+        portal_id="wordpress-news",
+        run_id="run-fail",
+        package_fingerprint="fp-fail",
+        repository_target="zenodo",
+        environment="sandbox",
+        status=STATUS_DRAFT_CREATED,
+        created_at="2026-10-23T01:00:00Z",
+        updated_at="2026-10-23T01:00:00Z",
+        remote_record_id="999",
+        remote_bucket_url="https://sandbox.zenodo.org/api/files/bucket-fail",
+    )
+
+    updated = adapter.upload_artifacts(receipt, pkg_dir)
+    assert updated.status == STATUS_FAILED
+    assert len(captured_handles) == 1
+    assert captured_handles[0].closed is True
+
+
+def test_resumed_deposit_with_corrupted_artifact_rejected_by_gate2_before_upload(tmp_path):
+    """Batch 3C: Resumed deposit with unchanged checksums.sha256 but corrupted artifact bytes is rejected at Gate 2."""
+    pkg_dir = _create_valid_packaged_run(tmp_path)
+    meta = _create_sample_metadata(tmp_path)
+    fp = compute_package_fingerprint(pkg_dir)
+
+    db_file = tmp_path / "deposit_state.db"
+    registry = DepositRegistry(db_path=db_file)
+    registry.register_receipt(
+        DepositReceipt(
+            receipt_id="r-resume-corrupt",
+            portal_id="wordpress-news",
+            run_id="run-20261023T010000Z-wordpr",
+            package_fingerprint=fp,
+            repository_target="zenodo",
+            environment="sandbox",
+            status=STATUS_DRAFT_CREATED,
+            created_at="2026-10-23T01:00:00Z",
+            updated_at="2026-10-23T01:00:00Z",
+            remote_record_id="987654",
+            remote_bucket_url="https://sandbox.zenodo.org/api/files/bucket-corrupt",
+        )
+    )
+
+    # Tamper with manifest.json without modifying checksums.sha256 (fingerprint remains identical)
+    with open(Path(pkg_dir) / MANIFEST_FILENAME, "ab") as fh:
+        fh.write(b" ")
+
+    put_calls = []
+
+    def spy_transport(req):
+        if req.method == "PUT":
+            put_calls.append(req.full_url)
+        return MockHttpResponse(200, {})
+
+    adapter = ZenodoSandboxAdapter(api_token="token", http_transport=spy_transport)
+    orchestrator = DepositOrchestrator(adapter, registry)
+    resumed = orchestrator.deposit_package("wordpress-news", "run-20261023T010000Z-wordpr", pkg_dir, meta)
+
+    assert resumed.status == STATUS_FAILED
+    assert resumed.last_error_category == "LOCAL_PACKAGE_CORRUPT"
+    assert put_calls == []

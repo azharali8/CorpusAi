@@ -11,39 +11,33 @@ receipt tracking following research guidance on preservation principles:
 - Hardcoded safety gates: production publishing is strictly blocked by default
 """
 
-from abc import ABC, abstractmethod
-from dataclasses import asdict, dataclass, field
-import datetime
-import hashlib
-import json
-import logging
 import os
-from pathlib import Path
+import json
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+import logging
+import datetime
 import urllib.parse
 import urllib.request
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import requests
 
-from src.archive_package import PackageVerifier
-from src.deposit_metadata import DepositMetadata
-from src.utils.crypto import compute_file_md5_and_sha256, sha256_file
+from src.archive.archive_package import PackageVerifier
+from src.archive.deposit_metadata import DepositMetadata
 from src.utils.paths import resolve_contained_path
-from src.utils.serialization import atomic_write_json
+from src.zenodo_stuff.client_contract import RepositoryDepositClient
+from src.utils.crypto import compute_file_md5_and_sha256, sha256_file
 from src.zenodo_stuff.models import (
     DepositReceipt,
     STATUS_DRAFT_CREATED,
     STATUS_FAILED,
-    STATUS_NEEDS_RECONCILIATION,
-    STATUS_PENDING,
     STATUS_PUBLISHED,
     STATUS_UPLOADED,
     STATUS_UPLOADING,
     STATUS_VERIFIED,
     UploadedArtifactRecord,
 )
-from src.zenodo_stuff.client_contract import RepositoryDepositClient
 
 logger = logging.getLogger("corpusai.deposit")
 
@@ -105,8 +99,7 @@ class ZenodoSandboxAdapter(RepositoryDepositClient):
         url: str,
         method: str = "GET",
         headers: Optional[Dict[str, str]] = None,
-        data: Optional[bytes] = None,
-        data_stream: Optional[Any] = None,
+        data: Optional[Union[bytes, Any]] = None,
     ) -> Tuple[int, Dict[str, Any], bytes]:
         """
         Execute an HTTP request with bounded retry/backoff for transient 5xx errors.
@@ -124,14 +117,20 @@ class ZenodoSandboxAdapter(RepositoryDepositClient):
         last_err: Optional[Exception] = None
         for attempt in range(1, self.max_retries + 2):
             try:
+                if data is not None and attempt > 1 and not isinstance(data, (bytes, bytearray)):
+                    if hasattr(data, "seek"):
+                        data.seek(0)
+                    else:
+                        raise RuntimeError("Cannot retry non-seekable streaming request body")
+
                 # Custom transport for offline unit testing
                 if self._http_transport:
-                    req = urllib.request.Request(url, data=data or data_stream, headers=req_headers, method=method)
+                    req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
                     resp = self._http_transport(req)
                     code = getattr(resp, "status", getattr(resp, "status_code", 200))
                     resp_bytes = resp.read() if hasattr(resp, "read") else b""
                     try:
-                        resp_json = json.loads(resp_bytes.decode("utf-8")) if resp_bytes else {}
+                        resp_json = json.loads(resp_bytes.decode("UTF-8")) if resp_bytes else {}
                     except Exception:
                         resp_json = {}
                     if 200 <= code < 300:
@@ -144,25 +143,25 @@ class ZenodoSandboxAdapter(RepositoryDepositClient):
                         self.sleep_fn(delay)
                         continue
                     else:
-                        raise RuntimeError(f"HTTP {code}: {resp_bytes.decode('utf-8', errors='replace')[:200]}")
+                        raise RuntimeError(f"HTTP {code}: {resp_bytes.decode('UTF-8', errors='replace')[:200]}")
 
                 # Standard requests transport
                 with requests.request(
                     method,
                     url,
                     headers=req_headers,
-                    data=data or data_stream,
+                    data=data,
                     timeout=self.request_timeout,
                 ) as resp:
                     resp_bytes = resp.content
                     code = resp.status_code
                     try:
-                        resp_json = json.loads(resp_bytes.decode("utf-8")) if resp_bytes else {}
+                        resp_json = json.loads(resp_bytes.decode("UTF-8")) if resp_bytes else {}
                     except Exception:
                         resp_json = {}
                     if 200 <= code < 300:
                         return code, resp_json, resp_bytes
-                    err_body = self._mask_secret(resp_bytes.decode("utf-8", errors="replace"))
+                    err_body = self._mask_secret(resp_bytes.decode("UTF-8", errors="replace"))
                     if code in (401, 403):
                         raise PermissionError(f"HTTP {code}: Access denied. Token may be invalid or expired.")
                     elif 500 <= code < 600 and attempt <= self.max_retries:
@@ -303,7 +302,7 @@ class ZenodoSandboxAdapter(RepositoryDepositClient):
             url=url,
             method="POST",
             headers={"Content-Type": "application/json"},
-            data=json.dumps(payload).encode("utf-8"),
+            data=json.dumps(payload).encode("UTF-8"),
         )
 
         remote_id = str(resp_data.get("id"))
@@ -395,16 +394,17 @@ class ZenodoSandboxAdapter(RepositoryDepositClient):
             safe_filename = rel_path.replace("/", "__")
             upload_url = f"{bucket_url}/{urllib.parse.quote(safe_filename)}"
 
-            with open(full_path, "rb") as fp:
-                file_bytes = fp.read()
-
             try:
-                code, resp_data, _ = self._execute_http_request(
-                    url=upload_url,
-                    method="PUT",
-                    headers={"Content-Type": "application/octet-stream"},
-                    data=file_bytes,
-                )
+                with open(full_path, "rb") as fh:
+                    code, resp_data, _ = self._execute_http_request(
+                        url=upload_url,
+                        method="PUT",
+                        headers={
+                            "Content-Type": "application/octet-stream",
+                            "Content-Length": str(file_size),
+                        },
+                        data=fh,
+                    )
             except Exception as e:
                 receipt.transition_to(STATUS_FAILED, error=f"Failed uploading {rel_path}: {str(e)}", error_category="UPLOAD_TRANSMISSION_FAILED")
                 return receipt

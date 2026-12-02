@@ -8,9 +8,9 @@ from pathlib import Path
 from src.storage.sqlite_backend import CorpusAIStateDatabase
 from src.storage.repository import CorpusAIRepository
 from src.storage.migration_tool import StateMigrationTool
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.portal_state import PortalState, ArticleState, ArchivePageState
-from src.content_url_registry import ContentURLRegistry, ContentURLEntry
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.portal_state import PortalState, ArticleState, ArchivePageState
+from src.archive.content_url_registry import ContentURLRegistry, ContentURLEntry
 
 
 @pytest.fixture
@@ -163,7 +163,7 @@ def test_runner_live_crawl_authoritative_sqlite_cutover(tmp_path):
     import src.corpusai_run as runner
     from src.storage import CorpusAIStateDatabase
     from src.storage.repository import CorpusAIRepository
-    from src.downloader import DownloadedResource
+    from src.extraction.downloader import DownloadedResource
 
     results_dir = tmp_path / "results"
 
@@ -196,7 +196,7 @@ def test_runner_live_crawl_authoritative_sqlite_cutover(tmp_path):
         )
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
 
         with pytest.raises(SystemExit) as exc_info:
             runner.main([
@@ -276,7 +276,7 @@ def test_interrupted_run_reconciliation_on_startup(tmp_path):
     import src.corpusai_run as runner
     from src.storage import CorpusAIStateDatabase
     from src.storage.repository import CorpusAIRepository
-    from src.downloader import DownloadedResource
+    from src.extraction.downloader import DownloadedResource
 
     results_dir = tmp_path / "results_interrupted"
     db_file = results_dir / "storage" / "corpusai_state.db"
@@ -311,7 +311,7 @@ def test_interrupted_run_reconciliation_on_startup(tmp_path):
         )
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
 
         with pytest.raises(SystemExit) as exc_info:
             runner.main([
@@ -348,7 +348,7 @@ def test_new_portal_startup_without_catalog_json(tmp_path):
     import src.corpusai_run as runner
     from src.storage import CorpusAIStateDatabase
     from src.storage.repository import CorpusAIRepository
-    from src.downloader import DownloadedResource
+    from src.extraction.downloader import DownloadedResource
 
     results_dir = tmp_path / "results_new_portal"
     catalog_file = results_dir / "catalog.json"
@@ -370,7 +370,7 @@ def test_new_portal_startup_without_catalog_json(tmp_path):
         )
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
 
         with pytest.raises(SystemExit) as exc_info:
             runner.main([
@@ -400,7 +400,7 @@ def test_incremental_run_full_metrics_persisted_to_sqlite(tmp_path):
     import src.corpusai_run as runner
     from src.storage import CorpusAIStateDatabase
     from src.storage.repository import CorpusAIRepository
-    from src.downloader import DownloadedResource
+    from src.extraction.downloader import DownloadedResource
 
     results_dir = tmp_path / "results_metrics"
 
@@ -420,7 +420,7 @@ def test_incremental_run_full_metrics_persisted_to_sqlite(tmp_path):
         )
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch):
 
         with pytest.raises(SystemExit) as exc_info:
             runner.main([
@@ -583,7 +583,7 @@ def test_interrupted_crawl_durability_before_completion(tmp_path):
     import src.corpusai_run as runner
     from src.storage import CorpusAIStateDatabase
     from src.storage.repository import CorpusAIRepository
-    from src.downloader import DownloadedResource
+    from src.extraction.downloader import DownloadedResource
 
     results_dir = tmp_path / "results_durable"
     sample_head = "<html><body><article><a href='https://wordpress.org/news/p1/'>P1</a></article></body></html>"
@@ -614,7 +614,7 @@ def test_interrupted_crawl_durability_before_completion(tmp_path):
         return res
 
     with mock.patch("src.corpusai_run.check_robots_txt", return_value=(True, "Allowed")), \
-         mock.patch("src.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch_with_crash):
+         mock.patch("src.extraction.downloader.ResourcePreservationHarvester.fetch_url", side_effect=mock_fetch_with_crash):
 
         with pytest.raises((KeyboardInterrupt, SystemExit)):
             runner.main([

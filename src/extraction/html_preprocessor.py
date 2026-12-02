@@ -7,6 +7,7 @@ semantic tags, attributes (id, class), and content text.
 """
 
 import re
+
 from bs4 import BeautifulSoup, Comment
 
 

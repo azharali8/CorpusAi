@@ -9,17 +9,17 @@ Provides:
 """
 
 import json
+import shutil
 import logging
 from pathlib import Path
-import shutil
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union
 
-from src.storage.sqlite_backend import CorpusAIStateDatabase
 from src.storage.repository import CorpusAIRepository
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.portal_state import PortalState, ArticleState, ArchivePageState
-from src.content_url_registry import ContentURLRegistry
+from src.archive.content_url_registry import ContentURLRegistry
+from src.storage.sqlite_backend import CorpusAIStateDatabase
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.portal_state import PortalState, ArticleState, ArchivePageState
 from src.zenodo_stuff.models import DepositReceipt, UploadedArtifactRecord
 
 logger = logging.getLogger("corpusai.storage.migration")
@@ -131,7 +131,7 @@ class StateMigrationTool:
             # 3. Articles
             from src.utils.crypto import sha256_bytes
             for can_url, a_state in state.articles.items():
-                url_hash = sha256_bytes(can_url.encode("utf-8"))
+                url_hash = sha256_bytes(can_url.encode("UTF-8"))
                 self.repo.upsert_article_state(
                     portal_id=portal_id,
                     url_hash=url_hash,

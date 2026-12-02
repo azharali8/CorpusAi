@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 import pytest
 
-from src.deposit_metadata import Creator, DepositMetadata
+from src.archive.deposit_metadata import Creator, DepositMetadata
 from src.zenodo_stuff.models import (
     DepositReceipt,
     DepositStatus,
@@ -38,7 +38,7 @@ from src.zenodo_stuff.orchestrator import (
     _UPLOADABLE_STATUSES,
 )
 from src.zenodo_stuff.registry import DepositRegistry
-from src.zenodo_deposit import ZenodoSandboxAdapter
+from src.zenodo_stuff.zenodo_deposit import ZenodoSandboxAdapter
 
 
 # ---------------------------------------------------------------------------
@@ -156,10 +156,10 @@ class TestConventionsAndAggregation:
             STATUS_FAILED,
         }
 
-    def test_itertools_chain_in_package_validation(self, tmp_path, monkeypatch):
-        from src.archive_package import PackageVerifier, PackageVerificationResult
+    def test_itertools_chain_in_package_validation(self, tmp_path):
+        from src.archive.archive_package import PackageVerificationResult
 
-        # Mock PackageVerifier to return multiple errors across categories
+        # Mock verifier to return multiple errors across categories
         mock_result = PackageVerificationResult(
             is_valid=False,
             run_id="r1",
@@ -170,11 +170,10 @@ class TestConventionsAndAggregation:
             checksum_mismatches=["err_check1"],
             unexpected_files=["err_unexp1"],
         )
-        monkeypatch.setattr(PackageVerifier, "verify_package", lambda p: mock_result)
 
         registry = DepositRegistry(tmp_path / "registry.json", db_path=tmp_path / "deposit_state.db")
         client = DummyCompleteClient(repo="datacite", env="test_env")
-        orchestrator = DepositOrchestrator(client, registry)
+        orchestrator = DepositOrchestrator(client, registry, verify_package_fn=lambda p: mock_result)
 
         receipt = orchestrator.deposit_package(
             portal_id="p1",
@@ -198,13 +197,8 @@ class TestConventionsAndAggregation:
 
 class TestOrchestratorLifecycle:
 
-    def test_successful_flow_executes_upload_and_verification_same_call(self, tmp_path, monkeypatch):
-        from src.archive_package import PackageVerifier, PackageVerificationResult
-        monkeypatch.setattr(
-            PackageVerifier,
-            "verify_package",
-            lambda p: PackageVerificationResult(is_valid=True, run_id="run1", portal_id="portal1", package_dir=str(p)),
-        )
+    def test_successful_flow_executes_upload_and_verification_same_call(self, tmp_path):
+        from src.archive.archive_package import PackageVerificationResult
 
         actions = []
 
@@ -219,7 +213,13 @@ class TestOrchestratorLifecycle:
 
         registry = DepositRegistry(tmp_path / "registry.json", db_path=tmp_path / "deposit_state.db")
         client = TrackingClient(repo="zenodo", env="sandbox")
-        orchestrator = DepositOrchestrator(client, registry)
+        orchestrator = DepositOrchestrator(
+            client,
+            registry,
+            verify_package_fn=lambda p: PackageVerificationResult(
+                is_valid=True, run_id="run1", portal_id="portal1", package_dir=str(p)
+            ),
+        )
 
         receipt = orchestrator.deposit_package(
             portal_id="portal1",
@@ -270,10 +270,10 @@ class TestOrchestratorLifecycle:
 
 
 class TestLegacyShimAndImportIndependence:
-    """Verify legacy src.zenodo_deposit shim resolves to canonical objects without cycles."""
+    """Verify legacy src.zenodo_stuff.zenodo_deposit shim resolves to canonical objects without cycles."""
 
     def test_legacy_shim_exports_resolve_to_canonical_objects(self):
-        import src.zenodo_deposit as legacy
+        import src.zenodo_stuff.zenodo_deposit as legacy
         from src.zenodo_stuff.client import (
             ZENODO_PRODUCTION_BASE_URL,
             ZENODO_SANDBOX_BASE_URL,
@@ -304,10 +304,31 @@ class TestLegacyShimAndImportIndependence:
             "from src.zenodo_stuff.orchestrator import DepositOrchestrator; "
             "from src.zenodo_stuff.client_contract import RepositoryDepositClient; "
             "assert 'src.zenodo_stuff.client' not in sys.modules; "
-            "assert 'src.zenodo_deposit' not in sys.modules"
+            "assert 'src.zenodo_stuff.zenodo_deposit' not in sys.modules; "
+            "assert 'src.archive.archive_package' not in sys.modules"
         )
         res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
         assert res.returncode == 0, res.stderr
+
+    def test_missing_verify_package_fn_fails_safely_before_draft_creation(self, tmp_path):
+        registry = DepositRegistry(tmp_path / "registry.json", db_path=tmp_path / "deposit_state.db")
+        draft_called = []
+
+        class SpyClient(DummyCompleteClient):
+            def create_draft(self, metadata, portal_id, run_id, package_fingerprint):
+                draft_called.append(True)
+                return super().create_draft(metadata, portal_id, run_id, package_fingerprint)
+
+        orchestrator = DepositOrchestrator(SpyClient(), registry)
+        with pytest.raises(ValueError, match="verify_package_fn is required for new deposits"):
+            orchestrator.deposit_package(
+                portal_id="p1",
+                run_id="r_no_verifier",
+                package_dir=str(tmp_path),
+                deposit_metadata=_dummy_metadata(),
+            )
+        assert registry.get_receipt("p1", "r_no_verifier") is None
+        assert draft_called == []
 
     def test_failed_receipt_non_retry_eligible_rejected_immediately(self, tmp_path):
         registry = DepositRegistry(tmp_path / "registry.json", db_path=tmp_path / "deposit_state.db")
@@ -344,10 +365,10 @@ class TestLegacyShimAndImportIndependence:
 
 
 class TestLegacyShimAndImportIndependence:
-    """Verify legacy src.zenodo_deposit shim resolves to canonical objects without cycles."""
+    """Verify legacy src.zenodo_stuff.zenodo_deposit shim resolves to canonical objects without cycles."""
 
     def test_legacy_shim_exports_resolve_to_canonical_objects(self):
-        import src.zenodo_deposit as legacy
+        import src.zenodo_stuff.zenodo_deposit as legacy
         from src.zenodo_stuff.client import (
             ZENODO_PRODUCTION_BASE_URL,
             ZENODO_SANDBOX_BASE_URL,
@@ -378,10 +399,31 @@ class TestLegacyShimAndImportIndependence:
             "from src.zenodo_stuff.orchestrator import DepositOrchestrator; "
             "from src.zenodo_stuff.client_contract import RepositoryDepositClient; "
             "assert 'src.zenodo_stuff.client' not in sys.modules; "
-            "assert 'src.zenodo_deposit' not in sys.modules"
+            "assert 'src.zenodo_stuff.zenodo_deposit' not in sys.modules; "
+            "assert 'src.archive.archive_package' not in sys.modules"
         )
         res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
         assert res.returncode == 0, res.stderr
+
+    def test_missing_verify_package_fn_fails_safely_before_draft_creation(self, tmp_path):
+        registry = DepositRegistry(tmp_path / "registry.json", db_path=tmp_path / "deposit_state.db")
+        draft_called = []
+
+        class SpyClient(DummyCompleteClient):
+            def create_draft(self, metadata, portal_id, run_id, package_fingerprint):
+                draft_called.append(True)
+                return super().create_draft(metadata, portal_id, run_id, package_fingerprint)
+
+        orchestrator = DepositOrchestrator(SpyClient(), registry)
+        with pytest.raises(ValueError, match="verify_package_fn is required for new deposits"):
+            orchestrator.deposit_package(
+                portal_id="p1",
+                run_id="r_no_verifier",
+                package_dir=str(tmp_path),
+                deposit_metadata=_dummy_metadata(),
+            )
+        assert registry.get_receipt("p1", "r_no_verifier") is None
+        assert draft_called == []
 
 
 # ---------------------------------------------------------------------------
@@ -391,6 +433,8 @@ class TestLegacyShimAndImportIndependence:
 class TestRepositoryEnvironmentPropagation:
 
     def test_custom_repo_and_env_propagated_to_failure_receipts(self, tmp_path, monkeypatch):
+        from src.archive.archive_package import PackageVerificationResult
+
         registry = DepositRegistry(tmp_path / "registry.json", db_path=tmp_path / "deposit_state.db")
         client = DummyCompleteClient(repo="dryad", env="production")
         orchestrator = DepositOrchestrator(
@@ -398,6 +442,9 @@ class TestRepositoryEnvironmentPropagation:
             registry=registry,
             repository_target="dryad",
             environment="production",
+            verify_package_fn=lambda p: PackageVerificationResult(
+                is_valid=True, run_id="run_42", portal_id="news_portal", package_dir=str(p)
+            ),
         )
 
         # Force failure in draft creation
@@ -405,12 +452,6 @@ class TestRepositoryEnvironmentPropagation:
             raise ConnectionError("DNS failure to dryad.org")
 
         monkeypatch.setattr(client, "create_draft", fail_draft)
-        from src.archive_package import PackageVerifier, PackageVerificationResult
-        monkeypatch.setattr(
-            PackageVerifier,
-            "verify_package",
-            lambda p: PackageVerificationResult(is_valid=True, run_id="run_42", portal_id="news_portal", package_dir=str(p)),
-        )
 
         receipt = orchestrator.deposit_package(
             portal_id="news_portal",
@@ -462,10 +503,10 @@ class TestRepositoryEnvironmentPropagation:
 
 
 class TestLegacyShimAndImportIndependence:
-    """Verify legacy src.zenodo_deposit shim resolves to canonical objects without cycles."""
+    """Verify legacy src.zenodo_stuff.zenodo_deposit shim resolves to canonical objects without cycles."""
 
     def test_legacy_shim_exports_resolve_to_canonical_objects(self):
-        import src.zenodo_deposit as legacy
+        import src.zenodo_stuff.zenodo_deposit as legacy
         from src.zenodo_stuff.client import (
             ZENODO_PRODUCTION_BASE_URL,
             ZENODO_SANDBOX_BASE_URL,
@@ -496,7 +537,28 @@ class TestLegacyShimAndImportIndependence:
             "from src.zenodo_stuff.orchestrator import DepositOrchestrator; "
             "from src.zenodo_stuff.client_contract import RepositoryDepositClient; "
             "assert 'src.zenodo_stuff.client' not in sys.modules; "
-            "assert 'src.zenodo_deposit' not in sys.modules"
+            "assert 'src.zenodo_stuff.zenodo_deposit' not in sys.modules; "
+            "assert 'src.archive.archive_package' not in sys.modules"
         )
         res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
         assert res.returncode == 0, res.stderr
+
+    def test_missing_verify_package_fn_fails_safely_before_draft_creation(self, tmp_path):
+        registry = DepositRegistry(tmp_path / "registry.json", db_path=tmp_path / "deposit_state.db")
+        draft_called = []
+
+        class SpyClient(DummyCompleteClient):
+            def create_draft(self, metadata, portal_id, run_id, package_fingerprint):
+                draft_called.append(True)
+                return super().create_draft(metadata, portal_id, run_id, package_fingerprint)
+
+        orchestrator = DepositOrchestrator(SpyClient(), registry)
+        with pytest.raises(ValueError, match="verify_package_fn is required for new deposits"):
+            orchestrator.deposit_package(
+                portal_id="p1",
+                run_id="r_no_verifier",
+                package_dir=str(tmp_path),
+                deposit_metadata=_dummy_metadata(),
+            )
+        assert registry.get_receipt("p1", "r_no_verifier") is None
+        assert draft_called == []

@@ -8,9 +8,10 @@ explicit human approval boundary.
 
 from copy import deepcopy
 from typing import Any, Dict, List, Optional, Union
-from src.extractor import DeterministicExtractor
-from src.rule_generator import RuleGenerator, MockRuleGenerator, validate_rule_proposal
-from src.selector_validator import SelectorValidator, DEFAULT_SELECTOR_THRESHOLD
+
+from src.extraction.extractor import DeterministicExtractor
+from src.extraction.selector_validator import SelectorValidator, DEFAULT_SELECTOR_THRESHOLD
+from src.extraction.rule_generator import RuleGenerator, MockRuleGenerator, validate_rule_proposal
 
 
 class RuleRepairManager:

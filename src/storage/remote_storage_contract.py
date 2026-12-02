@@ -32,12 +32,12 @@ Architecture & Invariants:
      without deleting package artifacts.
 """
 
+import datetime
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
-import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 
 
 @dataclass

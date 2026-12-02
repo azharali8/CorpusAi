@@ -2,17 +2,15 @@
 Deposit Orchestration sequencing package validation, draft creation, uploads, and verification.
 """
 
-import itertools
 import logging
-from typing import Optional, Set
+import itertools
+from typing import Any, Callable, Optional, Set
 
-from src.archive_package import PackageVerifier
-from src.deposit_metadata import DepositMetadata
+from src.zenodo_stuff.registry import DepositRegistry
 from src.zenodo_stuff.client_contract import RepositoryDepositClient
 from src.zenodo_stuff.fingerprint import compute_package_fingerprint
 from src.zenodo_stuff.models import (
     DepositReceipt,
-    DepositStatus,
     STATUS_DRAFT_CREATED,
     STATUS_FAILED,
     STATUS_NEEDS_RECONCILIATION,
@@ -21,7 +19,6 @@ from src.zenodo_stuff.models import (
     STATUS_UPLOADING,
     STATUS_VERIFIED,
 )
-from src.zenodo_stuff.registry import DepositRegistry
 
 logger = logging.getLogger("corpusai.deposit")
 
@@ -44,11 +41,13 @@ class DepositOrchestrator:
         registry: DepositRegistry,
         repository_target: Optional[str] = None,
         environment: Optional[str] = None,
+        verify_package_fn: Optional[Callable[[str], Any]] = None,
     ):
         self.client = client
         self.registry = registry
         self.repository_target = repository_target or getattr(client, "repository_target", "zenodo")
         self.environment = environment or getattr(client, "environment", "sandbox")
+        self.verify_package_fn = verify_package_fn
 
     def _resolve_repo_and_env(self, existing: Optional[DepositReceipt] = None) -> tuple[str, str]:
         """Resolve authoritative repository target and environment."""
@@ -66,7 +65,10 @@ class DepositOrchestrator:
         package_fingerprint: str,
     ) -> Optional[DepositReceipt]:
         """Validate package locally prior to remote draft operations."""
-        v_res = PackageVerifier.verify_package(package_dir)
+        if self.verify_package_fn is None:
+            raise ValueError("verify_package_fn is required for new deposits")
+
+        v_res = self.verify_package_fn(package_dir)
         if not v_res.is_valid:
             err_msg = "; ".join(
                 itertools.chain(
@@ -96,7 +98,7 @@ class DepositOrchestrator:
         portal_id: str,
         run_id: str,
         package_fingerprint: str,
-        deposit_metadata: DepositMetadata,
+        deposit_metadata: Any,
     ) -> DepositReceipt:
         """Discover existing remote draft or create a new remote draft."""
         existing_remote = self.client.find_existing_draft(portal_id, run_id)
@@ -166,7 +168,7 @@ class DepositOrchestrator:
         portal_id: str,
         run_id: str,
         package_dir: str,
-        deposit_metadata: DepositMetadata,
+        deposit_metadata: Any,
     ) -> DepositReceipt:
         """
         Orchestrate deposit with idempotency, local verification, safe retry,

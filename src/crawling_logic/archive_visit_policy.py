@@ -58,12 +58,12 @@ def compute_page_fingerprints(article_urls: List[str]) -> Tuple[str, str]:
 
     # Ordered fingerprint: exact sequence
     ordered_str = "\n".join(normalized_urls)
-    ordered_hash = sha256_bytes(ordered_str.encode("utf-8"))
+    ordered_hash = sha256_bytes(ordered_str.encode("UTF-8"))
 
     # Set fingerprint: sorted unique set
     unique_sorted = sorted(list(set(normalized_urls)))
     set_str = "\n".join(unique_sorted)
-    set_hash = sha256_bytes(set_str.encode("utf-8"))
+    set_hash = sha256_bytes(set_str.encode("UTF-8"))
 
     return ordered_hash, set_hash
 

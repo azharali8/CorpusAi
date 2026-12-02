@@ -6,9 +6,9 @@ portal across runs, including article states, archive page states, head/boundary
 fingerprints, and JSON serialization.
 """
 
-from dataclasses import asdict, dataclass, field
 import datetime
 from typing import Any, Dict, List, Optional
+from dataclasses import asdict, dataclass, field
 
 from src.utils.serialization import atomic_write_json, read_json
 

@@ -5,10 +5,10 @@ Manages persistent multi-run catalog indexing for a portal, tracking the lineage
 of all historical runs and the latest successful run pointer with atomic write semantics.
 """
 
-from dataclasses import asdict, dataclass, field
 import datetime
-from typing import Any, Dict, List, Optional
 from pathlib import Path
+from typing import Any, Dict, List, Optional
+from dataclasses import asdict, dataclass, field
 
 from src.utils.serialization import atomic_write_json, read_json
 

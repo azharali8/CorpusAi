@@ -5,8 +5,8 @@ Provides an isolated interoperability wrapper around the official ELTE-DH/WebArt
 Invokes supported CLI / API commands safely without shell=True or arbitrary command execution.
 """
 
-import subprocess
 import sys
+import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 

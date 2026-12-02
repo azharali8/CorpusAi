@@ -10,8 +10,9 @@ Provides deterministic inspection of article HTML:
 """
 
 import re
-from typing import Any, Dict, List, Optional
 from urllib.parse import urljoin, urlparse
+from typing import Any, Dict, List, Optional
+
 from bs4 import BeautifulSoup
 
 

@@ -12,7 +12,7 @@ import ast
 import inspect
 import pytest
 
-from src.webarticlecurator_adapter import WebArticleCuratorAdapter
+from src.replay.webarticlecurator_adapter import WebArticleCuratorAdapter
 
 WARC_FIXTURE = os.path.join(
     os.path.dirname(__file__), "..", "data", "warc", "synthetic_portal.warc"
@@ -127,7 +127,7 @@ def test_no_shell_true_in_source():
     This is a hard project constraint.
     """
     adapter_path = os.path.join(
-        os.path.dirname(__file__), "..", "src", "webarticlecurator_adapter.py"
+        os.path.dirname(__file__), "..", "src", "replay", "webarticlecurator_adapter.py"
     )
     adapter_path = os.path.normpath(adapter_path)
 

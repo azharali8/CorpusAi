@@ -6,8 +6,8 @@ for publishing preserved web corpora with tamper-evident checksums,
 provenance lineages, rights declarations, and archive manifests.
 """
 
-from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
+from dataclasses import asdict, dataclass, field
 
 from src.utils.serialization import atomic_write_json, read_json
 

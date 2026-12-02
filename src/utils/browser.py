@@ -9,6 +9,7 @@ Provides:
 
 import os
 import shutil
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
@@ -25,13 +26,13 @@ def find_portable_browser(custom_path: Optional[str] = None) -> str:
     Raises RuntimeError if no suitable browser binary can be found.
     """
     # 1. Explicit argument
-    if custom_path and os.path.isfile(custom_path):
-        return os.path.abspath(custom_path)
+    if custom_path and Path(custom_path).is_file():
+        return str(Path(custom_path).absolute())
 
     # 2. Environment variable
     env_browser = os.environ.get("CORPUSAI_BROWSER_PATH", "").strip()
-    if env_browser and os.path.isfile(env_browser):
-        return os.path.abspath(env_browser)
+    if env_browser and Path(env_browser).is_file():
+        return str(Path(env_browser).absolute())
 
     # 3. Executable names in system PATH
     candidate_names = [
@@ -43,8 +44,8 @@ def find_portable_browser(custom_path: Optional[str] = None) -> str:
     ]
     for name in candidate_names:
         which_path = shutil.which(name)
-        if which_path and os.path.isfile(which_path):
-            return os.path.abspath(which_path)
+        if which_path and Path(which_path).is_file():
+            return str(Path(which_path).absolute())
 
     # 4. Standard platform installation locations
     candidate_locations = [
@@ -68,8 +69,8 @@ def find_portable_browser(custom_path: Optional[str] = None) -> str:
     ]
 
     for loc in candidate_locations:
-        if loc and os.path.isfile(loc):
-            return os.path.abspath(loc)
+        if loc and Path(loc).is_file():
+            return str(Path(loc).absolute())
 
     raise RuntimeError(
         "No Chromium-compatible browser binary found. "
@@ -120,9 +121,9 @@ def compare_screenshots(
     except ImportError as e:
         raise ImportError("Pillow is required for screenshot comparison. Run: pip install Pillow") from e
 
-    if not os.path.isfile(image1_path):
+    if not Path(image1_path).is_file():
         raise FileNotFoundError(f"Screenshot image1 not found: {image1_path}")
-    if not os.path.isfile(image2_path):
+    if not Path(image2_path).is_file():
         raise FileNotFoundError(f"Screenshot image2 not found: {image2_path}")
 
     with Image.open(image1_path) as im1, Image.open(image2_path) as im2:
@@ -166,7 +167,7 @@ def compare_screenshots(
         match_ratio = max(0.0, 1.0 - (diff_pixel_count / float(total_pixels)))
 
         if diff_output_path:
-            os.makedirs(os.path.dirname(os.path.abspath(diff_output_path)), exist_ok=True)
+            Path(diff_output_path).absolute().parent.mkdir(parents=True, exist_ok=True)
             diff.save(diff_output_path)
 
     return {

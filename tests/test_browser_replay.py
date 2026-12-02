@@ -33,15 +33,15 @@ import zipfile
 
 import pytest
 
-from src.downloader import DownloadedResource, ResourcePreservationHarvester
-from src.replay_server import (
+from src.extraction.downloader import DownloadedResource, ResourcePreservationHarvester
+from src.replay.replay_server import (
     ArchivedResource,
     ArchiveReplayServer,
     ReplayArchive,
     ReplayRewriter,
     normalize_lookup_url,
 )
-from src.warc_utils import create_warc_response_file
+from src.replay.warc_utils import create_warc_response_file
 
 
 # ---------------------------------------------------------------------------
@@ -688,7 +688,7 @@ def test_replay_preserves_crawler_isolation(synthetic_warc_bundle):
 
 def test_find_portable_browser_custom_path(tmp_path):
     """Verify that find_portable_browser respects custom_path argument."""
-    from src.replay_server import find_portable_browser
+    from src.replay.replay_server import find_portable_browser
 
     fake_browser = tmp_path / "mock_chrome.exe"
     fake_browser.write_text("dummy binary content")
@@ -699,7 +699,7 @@ def test_find_portable_browser_custom_path(tmp_path):
 
 def test_find_portable_browser_env_var(tmp_path, monkeypatch):
     """Verify that find_portable_browser respects CORPUSAI_BROWSER_PATH env var."""
-    from src.replay_server import find_portable_browser
+    from src.replay.replay_server import find_portable_browser
 
     fake_browser = tmp_path / "env_msedge.exe"
     fake_browser.write_text("dummy binary content")
@@ -711,7 +711,7 @@ def test_find_portable_browser_env_var(tmp_path, monkeypatch):
 
 def test_find_portable_browser_system_discovery():
     """Verify that find_portable_browser successfully discovers an installed browser on this machine."""
-    from src.replay_server import find_portable_browser
+    from src.replay.replay_server import find_portable_browser
 
     try:
         browser_path = find_portable_browser()
@@ -729,7 +729,7 @@ def test_find_portable_browser_system_discovery():
 def test_compare_screenshots_identical(tmp_path):
     """Verify that compare_screenshots returns 1.0 match ratio for identical images."""
     from PIL import Image
-    from src.replay_server import compare_screenshots
+    from src.replay.replay_server import compare_screenshots
 
     img1_path = str(tmp_path / "img1.png")
     img2_path = str(tmp_path / "img2.png")
@@ -753,7 +753,7 @@ def test_compare_screenshots_identical(tmp_path):
 def test_compare_screenshots_different(tmp_path):
     """Verify that compare_screenshots quantifies differences and writes diff output."""
     from PIL import Image
-    from src.replay_server import compare_screenshots
+    from src.replay.replay_server import compare_screenshots
 
     img1_path = str(tmp_path / "img1.png")
     img2_path = str(tmp_path / "img2.png")
@@ -785,7 +785,7 @@ def test_compare_screenshots_different(tmp_path):
 
 def test_browser_network_isolation_flags():
     """Verify that get_browser_isolation_flags returns correct proxy and host-rule parameters."""
-    from src.replay_server import get_browser_isolation_flags
+    from src.replay.replay_server import get_browser_isolation_flags
 
     flags = get_browser_isolation_flags(allowed_host="127.0.0.1", allowed_port=8080)
     assert any("--proxy-server=http://127.0.0.1:9" in f for f in flags)
@@ -813,7 +813,7 @@ def test_browser_external_request_blocking():
     is indistinguishable in effect from one that quickly returns a proxy error — both
     demonstrate that the isolation barrier is intact.
     """
-    from src.replay_server import find_portable_browser, get_browser_isolation_flags
+    from src.replay.replay_server import find_portable_browser, get_browser_isolation_flags
 
     try:
         browser_bin = find_portable_browser()

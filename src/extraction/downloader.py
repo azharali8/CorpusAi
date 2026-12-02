@@ -7,15 +7,15 @@ strict request budgets, content deduplication via SHA-256 digests, and
 direct WARC preservation using warcio.
 """
 
-from dataclasses import dataclass, field
 import time
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 import requests
 
-from src.article_inspector import extract_referenced_assets
 from src.utils.crypto import sha256_bytes
-from src.warc_utils import create_warc_response_file
+from src.replay.warc_utils import create_warc_response_file
+from src.extraction.article_inspector import extract_referenced_assets
 
 
 @dataclass
@@ -174,7 +174,7 @@ class ResourcePreservationHarvester:
             results.append(page_res)
             if page_res.status_code != 200:
                 return results
-            html_content = page_res.payload.decode("utf-8", errors="replace")
+            html_content = page_res.payload.decode("UTF-8", errors="replace")
 
         # Discover referenced assets
         discovered = extract_referenced_assets(html_content, page_url=page_url)

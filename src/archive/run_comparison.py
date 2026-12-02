@@ -6,10 +6,10 @@ classification of changes: new articles, unchanged articles, content changes,
 metadata changes, missing candidates, reorderings, page changes, and anomalies.
 """
 
-from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Optional
+from dataclasses import asdict, dataclass, field
 
-from src.portal_state import PortalState
+from src.archive.portal_state import PortalState
 
 
 @dataclass

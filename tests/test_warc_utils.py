@@ -32,7 +32,7 @@ EXPECTED_HTML_URLS = [
 # Imports under test
 # ---------------------------------------------------------------------------
 
-from src.warc_utils import (
+from src.replay.warc_utils import (
     calculate_warc_sha256,
     validate_warc_input,
     list_html_records,
@@ -42,7 +42,7 @@ from src.warc_utils import (
     write_warc_fixture,
     create_warc_response_file,
 )
-from src.html_preprocessor import preprocess_html
+from src.extraction.html_preprocessor import preprocess_html
 
 
 # ---------------------------------------------------------------------------

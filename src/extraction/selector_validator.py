@@ -7,7 +7,8 @@ accepting rules into configuration.
 """
 
 from typing import Any, Dict, List, Optional, Union
-from src.extractor import DeterministicExtractor
+
+from src.extraction.extractor import DeterministicExtractor
 
 DEFAULT_SELECTOR_THRESHOLD = 0.90
 

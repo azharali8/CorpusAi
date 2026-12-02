@@ -8,8 +8,8 @@ Returns structured field outputs accompanied by explicit success/failure status.
 from typing import Any, Dict, Union
 
 from bs4 import BeautifulSoup
-from lxml import html as lxml_html
 from lxml.etree import XPathError
+from lxml import html as lxml_html
 
 
 class DeterministicExtractor:

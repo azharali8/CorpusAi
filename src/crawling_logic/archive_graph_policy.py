@@ -6,11 +6,10 @@ implements BFS and DFS navigation strategies, cycle detection, scope controls,
 dynamic child verification, and integrates leaf archives directly with ArchiveVisitPolicy.
 """
 
+from urllib.parse import urlparse
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.utils.crypto import sha256_bytes
-from urllib.parse import urlparse
-
 from src.crawling_logic.archive_visit_policy import ArticleLedger, normalize_article_url
 
 
@@ -20,10 +19,10 @@ def compute_node_child_fingerprints(child_urls: List[str]) -> Tuple[str, str]:
     """
     cleaned = [u.strip() for u in child_urls if u and isinstance(u, str)]
     ordered_str = "\n".join(cleaned)
-    ordered_hash = sha256_bytes(ordered_str.encode("utf-8"))
+    ordered_hash = sha256_bytes(ordered_str.encode("UTF-8"))
 
     set_str = "\n".join(sorted(list(set(cleaned))))
-    set_hash = sha256_bytes(set_str.encode("utf-8"))
+    set_hash = sha256_bytes(set_str.encode("UTF-8"))
 
     return ordered_hash, set_hash
 
