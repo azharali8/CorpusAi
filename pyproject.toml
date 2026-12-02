@@ -1,7 +1,7 @@
 [project]
 name = "corpusai"
 version = "0.1.0"
-description = "An experimental research prototype for robust, reproducible web-corpus crawling and archival workflows."
+description = "Open-source research engineering framework for reproducible web crawling, archival, and offline replay."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11,<3.14"
