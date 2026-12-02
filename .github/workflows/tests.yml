@@ -2,7 +2,7 @@ name: Offline Test Suite
 
 on:
   push:
-    branches: [ main, master, phase6-browser-replay, phase6b-incremental-crawling ]
+    branches: [ main, master, cleanup, phase6-browser-replay, phase6b-incremental-crawling ]
   pull_request:
     branches: [ main, master ]
 
@@ -11,6 +11,7 @@ jobs:
     name: Run Offline Pytest Suite
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
 

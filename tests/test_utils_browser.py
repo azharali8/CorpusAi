@@ -71,17 +71,18 @@ def test_find_portable_browser_path_lookup(tmp_path, monkeypatch):
 
 def test_find_portable_browser_candidate_locations(monkeypatch):
     """If PATH lookup fails, discover browser from platform candidate locations."""
+    from pathlib import Path
     monkeypatch.delenv("CORPUSAI_BROWSER_PATH", raising=False)
     monkeypatch.setattr(shutil, "which", lambda cmd: None)
 
     fake_loc = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 
-    def mock_isfile(p):
-        return p == fake_loc
+    def mock_is_file(self):
+        return str(self) == fake_loc
 
-    monkeypatch.setattr(os.path, "isfile", mock_isfile)
+    monkeypatch.setattr(Path, "is_file", mock_is_file)
     resolved = find_portable_browser()
-    assert resolved == os.path.abspath(fake_loc)
+    assert resolved == str(Path(fake_loc).absolute())
 
 
 def test_find_portable_browser_not_found_raises_runtime_error(monkeypatch):
