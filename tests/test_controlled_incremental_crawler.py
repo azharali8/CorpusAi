@@ -14,13 +14,13 @@ Scenarios tested:
 7. Budget exhaustion: partial traversal recorded cleanly without false success classification.
 """
 
-import os
 import json
 import threading
 import http.server
 import socketserver
 import urllib.parse
 import urllib.request
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import pytest
@@ -210,7 +210,7 @@ def test_controlled_initial_baseline_and_unchanged_rerun(tmp_path):
                 "content_hash": content_hash,
                 "raw_hash": content_hash,
                 "warc_file": warc_path_run1,
-                "warc_record_id": f"<urn:uuid:run1-{os.path.basename(art_url)}>",
+                "warc_record_id": f"<urn:uuid:run1-{Path(art_url).name}>",
                 "content_capture_status": "CAPTURED",
             }
 
@@ -226,7 +226,7 @@ def test_controlled_initial_baseline_and_unchanged_rerun(tmp_path):
 
         # Save WARC for run 1
         harvester.save_to_warc(warc_path_run1)
-        assert os.path.exists(warc_path_run1)
+        assert Path(warc_path_run1).exists()
 
         # Assertions on Run 1
         assert len(state1.articles) == 4
@@ -507,7 +507,7 @@ def test_controlled_transient_failure_and_recovery(tmp_path):
                 "content_hash": h_val,
                 "raw_hash": h_val,
                 "warc_file": warc1_path,
-                "warc_record_id": f"<urn:baseline:{os.path.basename(u)}>",
+                "warc_record_id": f"<urn:baseline:{Path(u).name}>",
                 "content_capture_status": "CAPTURED",
             }
 
@@ -586,7 +586,7 @@ def test_controlled_transient_failure_and_recovery(tmp_path):
                 "content_hash": h_val,
                 "raw_hash": h_val,
                 "warc_file": str(tmp_path / "run2.warc.gz"),
-                "warc_record_id": f"<urn:run2:{os.path.basename(u)}>",
+                "warc_record_id": f"<urn:run2:{Path(u).name}>",
                 "content_capture_status": "CAPTURED",
             }
 
@@ -714,7 +714,7 @@ def test_controlled_transient_failure_and_recovery(tmp_path):
                 "content_hash": h_val,
                 "raw_hash": h_val,
                 "warc_file": warc3_path,
-                "warc_record_id": f"<urn:recovery:{os.path.basename(u)}>",
+                "warc_record_id": f"<urn:recovery:{Path(u).name}>",
                 "content_capture_status": "CAPTURED",
             }
 

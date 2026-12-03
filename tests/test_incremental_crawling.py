@@ -9,7 +9,7 @@ Covers:
 - Deterministic Synthetic Scenarios A through N
 """
 
-import os
+from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
@@ -72,7 +72,7 @@ def test_portal_state_atomic_save_and_load(tmp_path):
         head_fingerprint="unord123",
     )
     state.save_to_json(p_file)
-    assert os.path.exists(p_file)
+    assert Path(p_file).exists()
 
     loaded = PortalState.load_from_json(p_file)
     assert loaded.portal_id == "test-portal"

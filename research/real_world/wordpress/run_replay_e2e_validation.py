@@ -13,13 +13,13 @@ Demonstrates:
 """
 
 import json
-import os
 import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+PROJECT_ROOT = str(Path(__file__).resolve().parent / "../../..")
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
@@ -32,16 +32,14 @@ from src.replay.replay_server import (
     get_browser_isolation_flags,
 )
 
-WACZ_PATH = os.path.join(
-    PROJECT_ROOT,
-    "results/wordpress_validation/phase6a/browsertrix/collections/wordpress-owa-president/wordpress-owa-president.wacz",
+WACZ_PATH = str(
+    Path(PROJECT_ROOT) / "results/wordpress_validation/phase6a/browsertrix/collections/wordpress-owa-president/wordpress-owa-president.wacz"
 )
-QA_REFERENCE_SCREENSHOT = os.path.join(
-    PROJECT_ROOT,
-    "results/wordpress_validation/phase6a/collections/wordpress-owa-president-qa-corrected/screenshots/0-0-1f0d7d55-1a62-4966-a572-6f5126131e99-replay.png",
+QA_REFERENCE_SCREENSHOT = str(
+    Path(PROJECT_ROOT) / "results/wordpress_validation/phase6a/collections/wordpress-owa-president-qa-corrected/screenshots/0-0-1f0d7d55-1a62-4966-a572-6f5126131e99-replay.png"
 )
 TARGET_URL = "https://wordpress.org/news/2026/09/owa-president/"
-OUTPUT_DIR = os.path.join(PROJECT_ROOT, "results/wordpress_validation/replay_verification")
+OUTPUT_DIR = str(Path(PROJECT_ROOT) / "results/wordpress_validation/replay_verification")
 
 
 def run_e2e_wordpress_replay_validation():
@@ -51,7 +49,7 @@ def run_e2e_wordpress_replay_validation():
     print(f"Archive: {WACZ_PATH}")
     print("=" * 80)
 
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
 
     # 1. Load archive
     archive = ReplayArchive()
@@ -117,7 +115,7 @@ def run_e2e_wordpress_replay_validation():
     assert len(direct_external_dom.strip()) == 0, "External request unexpectedly succeeded through isolated browser!"
     print("   - Verified: External network request to external domain successfully blocked.")
 
-    screenshot_path = os.path.join(OUTPUT_DIR, "wordpress_owa_president_local_replay.png")
+    screenshot_path = str(Path(OUTPUT_DIR) / "wordpress_owa_president_local_replay.png")
     dom_res = subprocess.run(
         [
             browser_bin,
@@ -137,7 +135,7 @@ def run_e2e_wordpress_replay_validation():
 
     rendered_dom = dom_res.stdout or ""
     print(f"   - Headless browser rendered DOM size: {len(rendered_dom)} characters.")
-    print(f"   - Replay screenshot saved: {screenshot_path} ({os.path.getsize(screenshot_path)} bytes)")
+    print(f"   - Replay screenshot saved: {screenshot_path} ({Path(screenshot_path).stat().st_size} bytes)")
 
     # Assertions on rendered DOM
     assert "WordPress Takes Its Turn Leading the Open Website Alliance" in rendered_dom
@@ -159,9 +157,9 @@ def run_e2e_wordpress_replay_validation():
 
     # 7. Screenshot Comparison against reference replay artifact
     screenshot_comparison = None
-    if os.path.isfile(QA_REFERENCE_SCREENSHOT):
+    if Path(QA_REFERENCE_SCREENSHOT).is_file():
         print("\n7. Computing screenshot similarity against reference Phase 6A replay capture...")
-        diff_path = os.path.join(OUTPUT_DIR, "wordpress_owa_president_diff.png")
+        diff_path = str(Path(OUTPUT_DIR) / "wordpress_owa_president_diff.png")
         screenshot_comparison = compare_screenshots(
             screenshot_path,
             QA_REFERENCE_SCREENSHOT,
@@ -177,8 +175,8 @@ def run_e2e_wordpress_replay_validation():
     # 8. Write structured verification artifact
     report_data = {
         "validation_target": TARGET_URL,
-        "archive_source": os.path.relpath(WACZ_PATH, PROJECT_ROOT).replace("\\", "/"),
-        "browser_binary": browser_bin.replace("\\", "/"),
+        "archive_source": Path(WACZ_PATH).relative_to(PROJECT_ROOT).as_posix(),
+        "browser_binary": Path(browser_bin).as_posix(),
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "status": "REPLAY_VERIFIED_SUCCESS",
         "external_network_blocking": {
@@ -193,10 +191,10 @@ def run_e2e_wordpress_replay_validation():
         },
         "live_network_barrier_verified": True,
         "headless_browser_render": {
-            "browser_executable": os.path.basename(browser_bin),
+            "browser_executable": Path(browser_bin).name,
             "rendered_dom_length": len(rendered_dom),
-            "screenshot_path": os.path.relpath(screenshot_path, PROJECT_ROOT).replace("\\", "/"),
-            "screenshot_size_bytes": os.path.getsize(screenshot_path),
+            "screenshot_path": Path(screenshot_path).relative_to(PROJECT_ROOT).as_posix(),
+            "screenshot_size_bytes": Path(screenshot_path).stat().st_size,
         },
         "screenshot_comparison": screenshot_comparison,
         "request_reconciliation": {
@@ -235,14 +233,14 @@ def run_e2e_wordpress_replay_validation():
         ],
     }
 
-    report_path = os.path.join(OUTPUT_DIR, "replay_verification_report.json")
+    report_path = str(Path(OUTPUT_DIR) / "replay_verification_report.json")
     with open(report_path, "w", encoding="UTF-8") as fh:
         json.dump(report_data, fh, indent=2)
 
     # 9. Multi-Page Archive Replay Demonstration
     print("\n9. Demonstrating Multi-Page Archive Replay Session...")
-    warc_phase5b = os.path.join(PROJECT_ROOT, "results/wordpress_validation/phase5b/content_html.warc.gz")
-    if os.path.exists(warc_phase5b):
+    warc_phase5b = str(Path(PROJECT_ROOT) / "results/wordpress_validation/phase5b/content_html.warc.gz")
+    if Path(warc_phase5b).exists():
         warc_res_count = archive.load_archive(warc_phase5b)
         print(f"   - Loaded additional {warc_res_count} records from Phase 5B WARC ({warc_phase5b})")
         print(f"   - Unified Multi-Page Replay Archive now contains {len(archive.page_urls)} distinct HTML pages:")
@@ -252,7 +250,7 @@ def run_e2e_wordpress_replay_validation():
         # Render second page (WordPress 7.1.2 release article) in browser with network isolation
         second_target = "https://wordpress.org/news/2026/09/wordpress-7-1-2-release/"
         second_replay_url = server.get_replay_url(second_target)
-        second_screenshot = os.path.join(OUTPUT_DIR, "wordpress_7_1_2_release_local_replay.png")
+        second_screenshot = str(Path(OUTPUT_DIR) / "wordpress_7_1_2_release_local_replay.png")
         print(f"\n   - Rendering second archived article in headless browser: {second_target}")
         second_res = subprocess.run(
             [
@@ -273,14 +271,14 @@ def run_e2e_wordpress_replay_validation():
         second_dom = second_res.stdout or ""
         assert "WordPress 7.1.2" in second_dom
         assert "CorpusAI Offline Replay" in second_dom
-        print(f"   - Second article rendered cleanly: {second_screenshot} ({os.path.getsize(second_screenshot)} bytes)")
+        print(f"   - Second article rendered cleanly: {second_screenshot} ({Path(second_screenshot).stat().st_size} bytes)")
 
         report_data["multipage_replay"] = {
             "supported": True,
             "total_pages_in_session": len(archive.page_urls),
             "pages": archive.page_urls,
             "second_page_rendered": second_target,
-            "second_page_screenshot": os.path.relpath(second_screenshot, PROJECT_ROOT).replace("\\", "/"),
+            "second_page_screenshot": Path(second_screenshot).relative_to(PROJECT_ROOT).as_posix(),
         }
         with open(report_path, "w", encoding="UTF-8") as fh:
             json.dump(report_data, fh, indent=2)

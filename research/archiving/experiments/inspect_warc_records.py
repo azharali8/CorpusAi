@@ -6,13 +6,13 @@ and classifies records by resource type (HTML, CSS, JAVASCRIPT, IMAGE, JSON, TEX
 primarily using HTTP Content-Type rather than solely URL extensions.
 """
 
-import os
 import sys
 from typing import Any, Dict, List, Optional
+from pathlib import Path
 
 from warcio.archiveiterator import ArchiveIterator
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 
 def classify_record_content(
@@ -87,7 +87,7 @@ def inspect_warc_file(warc_path: str) -> List[Dict[str, Any]]:
     """
     Inspect every record in a WARC file and return structured record metadata.
     """
-    if not os.path.isfile(warc_path):
+    if not Path(warc_path).is_file():
         raise FileNotFoundError(f"WARC file not found: {warc_path}")
 
     inspected_records = []
@@ -185,10 +185,8 @@ def print_inspection_summary(records: List[Dict[str, Any]]) -> None:
 
 
 if __name__ == "__main__":
-    warc_file = os.path.join(
-        os.path.dirname(__file__), "..", "..", "..", "data", "warc", "mixed_content_test.warc"
-    )
-    if not os.path.isfile(warc_file):
+    warc_file = str(Path(__file__).resolve().parent.parent.parent.parent / "data" / "warc" / "mixed_content_test.warc")
+    if not Path(warc_file).is_file():
         print(f"Fixture not found at {warc_file}. Run create_mixed_warc.py first.")
         sys.exit(1)
 

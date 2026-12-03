@@ -9,16 +9,16 @@ The generator is deterministic: given the same tracked HTML source files
 it always produces the same WARC bytes and SHA-256 digests.
 """
 
-import os
 import sys
+from pathlib import Path
 
 import pytest
 
 # Ensure project root is on sys.path (needed for research helper import inside
 # the generator when pytest is invoked from a non-root directory).
-_ROOT = os.path.dirname(os.path.abspath(__file__))
-if _ROOT not in sys.path:
-    sys.path.insert(0, _ROOT)
+_ROOT = Path(__file__).resolve().parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 
 def pytest_configure(config):
@@ -51,11 +51,11 @@ def pytest_unconfigure(config):
 
 
 def _ensure_warc_fixtures():
-    warc_dir = os.path.join(_ROOT, "data", "warc")
-    synthetic = os.path.join(warc_dir, "synthetic_portal.warc")
-    mixed = os.path.join(warc_dir, "mixed_content_test.warc")
+    warc_dir = _ROOT / "data" / "warc"
+    synthetic = warc_dir / "synthetic_portal.warc"
+    mixed = warc_dir / "mixed_content_test.warc"
 
-    needs_gen = not os.path.exists(synthetic) or not os.path.exists(mixed)
+    needs_gen = not synthetic.exists() or not mixed.exists()
     if not needs_gen:
         return
 
@@ -65,10 +65,10 @@ def _ensure_warc_fixtures():
         generate_mixed_content_warc,
     )
 
-    if not os.path.exists(synthetic):
+    if not synthetic.exists():
         print(f"\n[conftest] Generating missing fixture: {synthetic}")
-        generate_synthetic_portal_warc(synthetic)
+        generate_synthetic_portal_warc(str(synthetic))
 
-    if not os.path.exists(mixed):
+    if not mixed.exists():
         print(f"\n[conftest] Generating missing fixture: {mixed}")
-        generate_mixed_content_warc(mixed)
+        generate_mixed_content_warc(str(mixed))

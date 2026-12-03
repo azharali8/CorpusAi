@@ -2,8 +2,8 @@
 Unit and integration tests for Rule Repair and Mock Rule Generator (Phase 2).
 """
 
-import os
 import glob
+from pathlib import Path
 
 import pytest
 
@@ -16,17 +16,13 @@ from src.extraction.rule_repair import RuleRepairManager
 from src.extraction.extractor import DeterministicExtractor
 from src.extraction.selector_validator import SelectorValidator
 
-MODIFIED_HTML_DIR = os.path.join(
-    os.path.dirname(__file__), "..", "data", "modified_html"
-)
-RAW_HTML_DIR = os.path.join(
-    os.path.dirname(__file__), "..", "data", "raw_html"
-)
+MODIFIED_HTML_DIR = str(Path(__file__).parent.parent / "data" / "modified_html")
+RAW_HTML_DIR = str(Path(__file__).parent.parent / "data" / "raw_html")
 
 
 @pytest.fixture
 def modified_html_samples():
-    html_files = sorted(glob.glob(os.path.join(MODIFIED_HTML_DIR, "*.html")))
+    html_files = sorted(glob.glob(str(Path(MODIFIED_HTML_DIR) / "*.html")))
     samples = []
     for fpath in html_files:
         with open(fpath, encoding="UTF-8") as fh:
@@ -36,7 +32,7 @@ def modified_html_samples():
 
 @pytest.fixture
 def raw_html_samples():
-    html_files = sorted(glob.glob(os.path.join(RAW_HTML_DIR, "*.html")))
+    html_files = sorted(glob.glob(str(Path(RAW_HTML_DIR) / "*.html")))
     samples = []
     for fpath in html_files:
         with open(fpath, encoding="UTF-8") as fh:

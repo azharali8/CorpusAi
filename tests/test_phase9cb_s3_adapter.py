@@ -13,10 +13,11 @@ import datetime
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch, call
+from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, str(Path(__file__).parent / ".."))
 
 from src.storage.s3_storage_backend import (
     S3RemoteStorageBackend,

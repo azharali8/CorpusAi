@@ -15,7 +15,6 @@ CorpusAI Phase 6B.3: Natural Live Change Detection & Validation.
    - If head fingerprint unchanged: logs factually that no natural live change has occurred, avoids unnecessary requests, and terminates safely.
 """
 
-import os
 import sys
 import json
 import time
@@ -24,10 +23,11 @@ import urllib.request
 import urllib.robotparser
 from urllib.parse import urljoin, urlparse
 from typing import Any, Dict, List, Optional, Tuple
+from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent.parent.parent)
 sys.path.insert(0, PROJECT_ROOT)
 
 from src.archive.incremental_run import IncrementalRun
@@ -42,10 +42,10 @@ from src.crawling_logic.archive_visit_policy import compute_page_fingerprints, n
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
 
-PHASE6B_BASE_DIR = os.path.join(PROJECT_ROOT, "results", "wordpress_validation", "phase6b")
-BASELINE_DIR = os.path.join(PHASE6B_BASE_DIR, "multipage_incremental_run")
-OUTPUT_DIR = os.path.join(PHASE6B_BASE_DIR, "phase6b3_change_detection")
-CATALOG_PATH = os.path.join(PHASE6B_BASE_DIR, "catalog.json")
+PHASE6B_BASE_DIR = str(Path(PROJECT_ROOT) / "results" / "wordpress_validation" / "phase6b")
+BASELINE_DIR = str(Path(PHASE6B_BASE_DIR) / "multipage_incremental_run")
+OUTPUT_DIR = str(Path(PHASE6B_BASE_DIR) / "phase6b3_change_detection")
+CATALOG_PATH = str(Path(PHASE6B_BASE_DIR) / "catalog.json")
 
 EXPECTED_BASELINE_ID = "run-20261010T185118Z-wpnews-multi-inc"
 
@@ -121,8 +121,8 @@ def run_phase6b_3():
     print("=" * 80)
 
     # 1. Load Baseline State
-    baseline_state_file = os.path.join(BASELINE_DIR, "portal_state.json")
-    if not os.path.exists(baseline_state_file):
+    baseline_state_file = str(Path(BASELINE_DIR) / "portal_state.json")
+    if not Path(baseline_state_file).exists():
         raise FileNotFoundError(f"Baseline state missing: {baseline_state_file}")
 
     baseline_state = PortalState.load_from_json(baseline_state_file)
@@ -179,7 +179,7 @@ def run_phase6b_3():
         }
     else:
         print("\n4. A natural live change was detected! Executing 5-page incremental crawl...")
-        os.makedirs(OUTPUT_DIR, exist_ok=True)
+        Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
         start_time = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         run_id = f"run-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-wpnews-live-change"
 
@@ -282,10 +282,10 @@ def run_phase6b_3():
             head_fingerprint=archive_pages_state[TARGET_ARCHIVE_URL].unordered_fingerprint,
             last_complete_archive_page=list(archive_pages_state.keys())[-1],
         )
-        portal_state.save_to_json(os.path.join(OUTPUT_DIR, "portal_state.json"))
+        portal_state.save_to_json(str(Path(OUTPUT_DIR) / "portal_state.json"))
 
         diff = RunComparisonEngine.compare_states(baseline_state, portal_state)
-        with open(os.path.join(OUTPUT_DIR, "diff.json"), "w", encoding="UTF-8") as fh:
+        with open(str(Path(OUTPUT_DIR) / "diff.json"), "w", encoding="UTF-8") as fh:
             json.dump(diff.to_dict(), fh, indent=2)
 
         return {

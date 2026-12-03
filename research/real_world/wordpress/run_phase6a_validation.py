@@ -15,7 +15,6 @@ Executes:
 import gzip
 import hashlib
 import json
-import os
 import platform
 import shutil
 import subprocess
@@ -24,9 +23,10 @@ import time
 import zipfile
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
+from pathlib import Path
 
 # Ensure project root is in sys.path
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+PROJECT_ROOT = str(Path(__file__).resolve().parent / "../../..")
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
@@ -103,7 +103,7 @@ def inspect_environment(output_dir: str) -> Dict[str, Any]:
         "reason": error_msg,
     }
 
-    env_file = os.path.join(output_dir, "environment.json")
+    env_file = str(Path(output_dir) / "environment.json")
     with open(env_file, "w", encoding="UTF-8") as fh:
         json.dump(env_data, fh, indent=2, ensure_ascii=False)
 
@@ -116,8 +116,8 @@ def run_phase_6a(
     explicit_manual_confirmation: bool = True,
 ) -> Dict[str, Any]:
     """Execute Phase 6A archive, replay, and QA validation."""
-    os.makedirs(output_dir, exist_ok=True)
-    os.makedirs(os.path.dirname(os.path.abspath(checklist_path)), exist_ok=True)
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    Path(checklist_path).absolute().parent.mkdir(parents=True, exist_ok=True)
 
     # 1. Environment & Docker Inspection
     env_data = inspect_environment(output_dir)
@@ -153,9 +153,9 @@ def run_phase_6a(
 
     # Paths
     wacz_rel = "results/wordpress_validation/phase6a/browsertrix/collections/wordpress-owa-president/wordpress-owa-president.wacz"
-    wacz_full = os.path.join(PROJECT_ROOT, wacz_rel) if not os.path.isabs(wacz_rel) else wacz_rel
+    wacz_full = str(Path(PROJECT_ROOT) / wacz_rel) if not Path(wacz_rel).is_absolute() else wacz_rel
     qa_wacz_rel = "results/wordpress_validation/phase6a/collections/wordpress-owa-president-qa-corrected/wordpress-owa-president-qa-corrected.wacz"
-    qa_wacz_full = os.path.join(PROJECT_ROOT, qa_wacz_rel) if not os.path.isabs(qa_wacz_rel) else qa_wacz_rel
+    qa_wacz_full = str(Path(PROJECT_ROOT) / qa_wacz_rel) if not Path(qa_wacz_rel).is_absolute() else qa_wacz_rel
 
     if not env_data["docker_daemon_running"]:
         status_msg = "DOCKER_DAEMON_NOT_RUNNING"
@@ -181,7 +181,7 @@ def run_phase_6a(
     else:
         status_msg = "BROWSERTRIX_EXECUTED"
         wacz_path = wacz_rel
-        wacz_sha256 = compute_file_sha256(wacz_full) if os.path.exists(wacz_full) else None
+        wacz_sha256 = compute_file_sha256(wacz_full) if Path(wacz_full).exists() else None
         archive_run.mark_completed(
             artifacts={"wacz": wacz_rel},
             checksums={wacz_rel: wacz_sha256} if wacz_sha256 else {},
@@ -194,7 +194,7 @@ def run_phase_6a(
             "status": "COMPLETED",
             "command": "docker run --rm -v ... webrecorder/browsertrix-crawler:1.2.0 crawl --url https://wordpress.org/news/2026/09/owa-president/ --scopeType page --limit 1 --workers 1 --generateWACZ --screenshot view --behaviors autoscroll,autofetch --text --timeLimit 180 --collection wordpress-owa-president",
             "wacz_path": wacz_rel,
-            "wacz_size_bytes": os.path.getsize(wacz_full) if os.path.exists(wacz_full) else 0,
+            "wacz_size_bytes": Path(wacz_full).stat().st_size if Path(wacz_full).exists() else 0,
             "wacz_sha256": wacz_sha256,
             "exit_code": 0,
         })
@@ -203,8 +203,8 @@ def run_phase_6a(
             "status": "COMPLETED",
             "command": "docker run --rm -v ... webrecorder/browsertrix-crawler:1.2.0 qa --qaSource /crawls/browsertrix/collections/wordpress-owa-president/wordpress-owa-president.wacz --collection wordpress-owa-president-qa-corrected --pageLimit 1 --qaDebugImageDiff --generateWACZ",
             "qa_wacz_path": qa_wacz_rel,
-            "qa_wacz_size_bytes": os.path.getsize(qa_wacz_full) if os.path.exists(qa_wacz_full) else 0,
-            "qa_wacz_sha256": compute_file_sha256(qa_wacz_full) if os.path.exists(qa_wacz_full) else None,
+            "qa_wacz_size_bytes": Path(qa_wacz_full).stat().st_size if Path(qa_wacz_full).exists() else 0,
+            "qa_wacz_sha256": compute_file_sha256(qa_wacz_full) if Path(qa_wacz_full).exists() else None,
             "exit_code": 0,
         })
 
@@ -213,9 +213,9 @@ def run_phase_6a(
             "qa_run": True,
             "qa_entrypoint_used": "browsertrix-crawler qa",
             "qa_source_wacz": wacz_rel,
-            "qa_wacz_path": qa_wacz_rel if os.path.exists(qa_wacz_full) else None,
-            "qa_wacz_size_bytes": os.path.getsize(qa_wacz_full) if os.path.exists(qa_wacz_full) else 0,
-            "qa_wacz_sha256": compute_file_sha256(qa_wacz_full) if os.path.exists(qa_wacz_full) else None,
+            "qa_wacz_path": qa_wacz_rel if Path(qa_wacz_full).exists() else None,
+            "qa_wacz_size_bytes": Path(qa_wacz_full).stat().st_size if Path(qa_wacz_full).exists() else 0,
+            "qa_wacz_sha256": compute_file_sha256(qa_wacz_full) if Path(qa_wacz_full).exists() else None,
             "page_count": 1,
             "target_url": TARGET_ARTICLE_URL,
             "page_id": "1f0d7d55-1a62-4966-a572-6f5126131e99",
@@ -242,19 +242,19 @@ def run_phase_6a(
         }
 
     # Save live run log
-    log_file = os.path.join(output_dir, "live_run_log.json")
+    log_file = str(Path(output_dir) / "live_run_log.json")
     with open(log_file, "w", encoding="UTF-8") as fh:
         json.dump(live_run_log, fh, indent=2, ensure_ascii=False)
 
     # 3. Static vs Browser Resource Analysis
     static_assets_path = "results/wordpress_validation/phase5b/asset_inventory.json"
     static_assets = []
-    if os.path.exists(static_assets_path):
+    if Path(static_assets_path).exists():
         with open(static_assets_path, encoding="UTF-8") as fh:
             static_assets = json.load(fh)
 
     browser_cdx_records = []
-    if os.path.exists(wacz_full):
+    if Path(wacz_full).exists():
         with zipfile.ZipFile(wacz_full, "r") as z:
             if "indexes/index.cdx.gz" in z.namelist():
                 with z.open("indexes/index.cdx.gz") as cdx_f:
@@ -274,7 +274,7 @@ def run_phase_6a(
             "total_referenced_resources": len(static_assets),
             "by_type": {
                 "document/html": 1,
-                "JSON": 1 if os.path.exists("results/wordpress_validation/phase5c/content_json.warc.gz") else 0,
+                "JSON": 1 if Path("results/wordpress_validation/phase5c/content_json.warc.gz").exists() else 0,
                 "CSS": len([a for a in static_assets if a.get("resource_type") == "css"]),
                 "JavaScript": len([a for a in static_assets if a.get("resource_type") == "javascript"]),
                 "image": len([a for a in static_assets if a.get("resource_type") == "image"]),
@@ -334,7 +334,7 @@ def run_phase_6a(
         },
     }
 
-    res_inv_file = os.path.join(output_dir, "resource_inventory.json")
+    res_inv_file = str(Path(output_dir) / "resource_inventory.json")
     with open(res_inv_file, "w", encoding="UTF-8") as fh:
         json.dump(resource_inventory, fh, indent=2, ensure_ascii=False)
 
@@ -366,12 +366,12 @@ def run_phase_6a(
         "analysis": "Static DOM analysis referenced historical version-stamped CSS/JS bundles. Browser execution fetched current CDN/interactivity bundles, WebP/PNG responsive variants of the main content image, WOFF2 fonts, and analytics scripts."
     }
 
-    stat_vs_brows_file = os.path.join(output_dir, "static_vs_browser_resources.json")
+    stat_vs_brows_file = str(Path(output_dir) / "static_vs_browser_resources.json")
     with open(stat_vs_brows_file, "w", encoding="UTF-8") as fh:
         json.dump(static_vs_browser, fh, indent=2, ensure_ascii=False)
 
     # 4. QA Summary
-    qa_summary_file = os.path.join(output_dir, "qa_summary.json")
+    qa_summary_file = str(Path(output_dir) / "qa_summary.json")
     with open(qa_summary_file, "w", encoding="UTF-8") as fh:
         json.dump(qa_summary, fh, indent=2, ensure_ascii=False)
 
@@ -386,27 +386,27 @@ def run_phase_6a(
         "logical_separation": {
             "primary_content_representations": {
                 "html_content_warc": {
-                    "path": content_html_warc_ref if os.path.exists(content_html_warc_ref) else None,
-                    "sha256": compute_file_sha256(content_html_warc_ref) if os.path.exists(content_html_warc_ref) else None,
+                    "path": content_html_warc_ref if Path(content_html_warc_ref).exists() else None,
+                    "sha256": compute_file_sha256(content_html_warc_ref) if Path(content_html_warc_ref).exists() else None,
                     "classification": "CONTENT",
                 },
                 "rest_json_content_warc": {
-                    "path": content_json_warc_ref if os.path.exists(content_json_warc_ref) else None,
-                    "sha256": compute_file_sha256(content_json_warc_ref) if os.path.exists(content_json_warc_ref) else None,
+                    "path": content_json_warc_ref if Path(content_json_warc_ref).exists() else None,
+                    "sha256": compute_file_sha256(content_json_warc_ref) if Path(content_json_warc_ref).exists() else None,
                     "classification": "CONTENT",
                 },
             },
             "replay_archive": {
-                "wacz_path": wacz_rel if os.path.exists(wacz_full) else None,
+                "wacz_path": wacz_rel if Path(wacz_full).exists() else None,
                 "sha256": wacz_sha256,
                 "classification": "SUPPORTING_ASSET_AND_REPLAY",
                 "status": status_msg,
             },
             "qa_replay_archive": {
-                "wacz_path": qa_wacz_rel if os.path.exists(qa_wacz_full) else None,
-                "sha256": compute_file_sha256(qa_wacz_full) if os.path.exists(qa_wacz_full) else None,
+                "wacz_path": qa_wacz_rel if Path(qa_wacz_full).exists() else None,
+                "sha256": compute_file_sha256(qa_wacz_full) if Path(qa_wacz_full).exists() else None,
                 "classification": "QA_EVALUATION_ARCHIVE",
-                "status": "QA_COMPLETED" if os.path.exists(qa_wacz_full) else "N/A",
+                "status": "QA_COMPLETED" if Path(qa_wacz_full).exists() else "N/A",
             }
         },
         "artifacts": {
@@ -425,29 +425,29 @@ def run_phase_6a(
     # 6. Tamper-evident Checksums
     checksums_dict = {}
     for artifact_name, rel_name in archive_manifest["artifacts"].items():
-        artifact_full = os.path.join(output_dir, rel_name)
-        if os.path.exists(artifact_full):
+        artifact_full = str(Path(output_dir) / rel_name)
+        if Path(artifact_full).exists():
             checksums_dict[rel_name] = compute_file_sha256(artifact_full)
 
-    if os.path.exists(wacz_full):
+    if Path(wacz_full).exists():
         checksums_dict["browsertrix/collections/wordpress-owa-president/wordpress-owa-president.wacz"] = wacz_sha256
-    if os.path.exists(qa_wacz_full):
+    if Path(qa_wacz_full).exists():
         checksums_dict["collections/wordpress-owa-president-qa-corrected/wordpress-owa-president-qa-corrected.wacz"] = compute_file_sha256(qa_wacz_full)
 
     archive_manifest["checksums"] = checksums_dict
 
-    manifest_file = os.path.join(output_dir, "archive_manifest.json")
+    manifest_file = str(Path(output_dir) / "archive_manifest.json")
     with open(manifest_file, "w", encoding="UTF-8") as fh:
         json.dump(archive_manifest, fh, indent=2, ensure_ascii=False)
 
     # Write checksums.sha256
-    checksums_file = os.path.join(output_dir, "checksums.sha256")
+    checksums_file = str(Path(output_dir) / "checksums.sha256")
     with open(checksums_file, "w", encoding="UTF-8") as fh:
         for rel_path, digest in sorted(checksums_dict.items()):
             fh.write(f"{digest}  {rel_path}\n")
 
     # 7. Save ArchiveRun
-    run_file = os.path.join(output_dir, "archive_run.json")
+    run_file = str(Path(output_dir) / "archive_run.json")
     archive_run.output_artifacts = archive_manifest["artifacts"]
     archive_run.checksums = checksums_dict
     archive_run.save_to_json(run_file)

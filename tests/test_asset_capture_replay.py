@@ -5,8 +5,8 @@ Content Image role classification, representation comparison, and replay checkli
 All tests run completely OFFLINE using fixtures and mocked responses.
 """
 
-import os
 import json
+from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
@@ -125,7 +125,7 @@ def test_json_content_warc_creation(tmp_path):
         }],
         gzip=True,
     )
-    assert os.path.exists(out_path)
+    assert Path(out_path).exists()
     assert len(records) == 1
     assert records[0]["content_type"] == "application/json; charset=utf-8"
 

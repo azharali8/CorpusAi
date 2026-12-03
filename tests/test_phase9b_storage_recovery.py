@@ -12,6 +12,7 @@ import sys
 import json
 import time
 import subprocess
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -172,7 +173,7 @@ def test_local_storage_backend_paths(tmp_path):
 def _create_mock_converged_package(tmp_path, portal_id, run_id):
     """Helper to assemble a valid, verified package with extra/portal_state.json."""
     results_base = str(tmp_path / "results")
-    packages_root = os.path.join(results_base, "packages")
+    packages_root = str(Path(results_base) / "packages")
     packager = ArchivePackager(archives_root=packages_root)
 
     # Create dummy staging portal_state.json
@@ -280,7 +281,7 @@ def test_validate_baseline_integrity_corrupted_checksums_fails(tmp_path):
     catalog.register_run(entry, is_successful=True)
 
     # Tamper with environment.json
-    env_file = os.path.join(pkg_dir, "environment.json")
+    env_file = str(Path(pkg_dir) / "environment.json")
     with open(env_file, "a") as fh:
         fh.write(" ")
 
@@ -310,9 +311,9 @@ def test_validate_baseline_integrity_state_portal_id_mismatch(tmp_path):
     catalog.register_run(entry, is_successful=True)
 
     # Move package under portal_id directory
-    target_dir = os.path.join(results_base, "packages", portal_id, "runs", run_id)
-    os.makedirs(os.path.dirname(target_dir), exist_ok=True)
-    if os.path.exists(target_dir):
+    target_dir = str(Path(results_base) / "packages" / portal_id / "runs" / run_id)
+    os.makedirs(str(Path(target_dir).parent), exist_ok=True)
+    if Path(target_dir).exists():
         import shutil
         shutil.rmtree(target_dir)
     os.rename(pkg_dir, target_dir)
@@ -334,7 +335,7 @@ def test_catalog_reconciler_detects_and_adopts_orphaned_package(tmp_path):
     run_id = "run-20261026T120000Z-tst"
     results_base, pkg_dir, orig_state = _create_mock_converged_package(tmp_path, portal_id, run_id)
 
-    catalog_path = os.path.join(results_base, "catalog.json")
+    catalog_path = str(Path(results_base) / "catalog.json")
     empty_cat = ArchiveCatalog(portal_id=portal_id)
     empty_cat.save_to_json(catalog_path)
 
@@ -368,7 +369,7 @@ def test_catalog_reconciler_ambiguous_multiple_orphans_refuses_auto_repair(tmp_p
     results_base, _, _ = _create_mock_converged_package(tmp_path, portal_id, run_1)
     _create_mock_converged_package(tmp_path, portal_id, run_2)
 
-    catalog_path = os.path.join(results_base, "catalog.json")
+    catalog_path = str(Path(results_base) / "catalog.json")
     empty_cat = ArchiveCatalog(portal_id=portal_id)
     empty_cat.save_to_json(catalog_path)
 
@@ -390,7 +391,7 @@ def test_catalog_reconciler_rolls_back_corrupt_head_to_prior_valid(tmp_path):
     results_base, _, _ = _create_mock_converged_package(tmp_path, portal_id, run_1)
     _, pkg_2, _ = _create_mock_converged_package(tmp_path, portal_id, run_2)
 
-    catalog_path = os.path.join(results_base, "catalog.json")
+    catalog_path = str(Path(results_base) / "catalog.json")
     catalog = ArchiveCatalog(portal_id=portal_id)
     for rid in (run_1, run_2):
         entry = CatalogRunEntry(
@@ -409,7 +410,7 @@ def test_catalog_reconciler_rolls_back_corrupt_head_to_prior_valid(tmp_path):
     catalog.save_to_json(catalog_path)
 
     # Corrupt run_2 package by tampering
-    with open(os.path.join(pkg_2, "manifest.json"), "a") as fh:
+    with open(str(Path(pkg_2) / "manifest.json"), "a") as fh:
         fh.write("corrupted")
 
     reconciler = CatalogReconciler(results_base, portal_id)
@@ -434,12 +435,12 @@ def test_retention_manager_protects_packages_and_active_baseline(tmp_path):
     results_base, pkg_dir, _ = _create_mock_converged_package(tmp_path, portal_id, run_id)
 
     # Create dummy staging runs
-    runs_dir = os.path.join(results_base, "runs")
-    os.makedirs(runs_dir, exist_ok=True)
-    active_baseline_folder = os.path.join(runs_dir, f"baseline-{run_id}")
-    os.makedirs(active_baseline_folder, exist_ok=True)
+    runs_dir = str(Path(results_base) / "runs")
+    Path(runs_dir).mkdir(parents=True, exist_ok=True)
+    active_baseline_folder = str(Path(runs_dir) / f"baseline-{run_id}")
+    Path(active_baseline_folder).mkdir(parents=True, exist_ok=True)
 
-    catalog_path = os.path.join(results_base, "catalog.json")
+    catalog_path = str(Path(results_base) / "catalog.json")
     catalog = ArchiveCatalog(portal_id=portal_id)
     entry = CatalogRunEntry(
         run_id=run_id,
@@ -458,9 +459,9 @@ def test_retention_manager_protects_packages_and_active_baseline(tmp_path):
 
     # Create 8 old staging folders
     for i in range(8):
-        f = os.path.join(runs_dir, f"old-run-{i:02d}")
-        os.makedirs(f, exist_ok=True)
-        with open(os.path.join(f, "run.log"), "w") as lf:
+        f = str(Path(runs_dir) / f"old-run-{i:02d}")
+        Path(f).mkdir(parents=True, exist_ok=True)
+        with open(str(Path(f) / "run.log"), "w") as lf:
             lf.write("log data")
 
     manager = StorageRetentionManager(results_base, portal_id)
@@ -479,9 +480,9 @@ def test_retention_manager_protects_packages_and_active_baseline(tmp_path):
     manager.execute_cleanup(min_keep_staging=5, dry_run=False)
 
     # Verify finalized package still exists
-    assert os.path.exists(pkg_dir)
+    assert Path(pkg_dir).exists()
     # Verify active baseline staging still exists
-    assert os.path.exists(active_baseline_folder)
+    assert Path(active_baseline_folder).exists()
     # Verify exactly 3 folders were cleaned up
     remaining = os.listdir(runs_dir)
     assert len(remaining) == 6  # 5 kept + 1 baseline
@@ -516,7 +517,7 @@ def test_catalog_reconciler_refuses_orphaned_package_with_failed_crawl_status(tm
     portal_id = "test-portal"
     run_id = "run-20261026T120000Z-failed"
     results_base = str(tmp_path / "results")
-    packages_root = os.path.join(results_base, "packages")
+    packages_root = str(Path(results_base) / "packages")
     packager = ArchivePackager(archives_root=packages_root)
 
     state = PortalState(
@@ -541,7 +542,7 @@ def test_catalog_reconciler_refuses_orphaned_package_with_failed_crawl_status(tm
         anomalies=["ACCESS_GATE_DETECTED"],
     )
 
-    catalog_path = os.path.join(results_base, "catalog.json")
+    catalog_path = str(Path(results_base) / "catalog.json")
     empty_cat = ArchiveCatalog(portal_id=portal_id)
     empty_cat.save_to_json(catalog_path)
 
@@ -572,14 +573,14 @@ def test_catalog_recovery_path_attributes_return_strings_and_preserve_hierarchy(
     assert isinstance(reconciler.catalog_path, str)
     assert isinstance(reconciler.packages_dir, str)
 
-    assert reconciler.catalog_path == os.path.join(abs_base, "catalog.json")
-    assert reconciler.packages_dir == os.path.join(abs_base, "packages", portal_id, "runs")
+    assert reconciler.catalog_path == str(Path(abs_base) / "catalog.json")
+    assert reconciler.packages_dir == str(Path(abs_base) / "packages" / portal_id / "runs")
 
     retention_mgr = StorageRetentionManager(results_base, portal_id)
     assert isinstance(retention_mgr.catalog_path, str)
     assert isinstance(retention_mgr.runs_dir, str)
     assert isinstance(retention_mgr.packages_dir, str)
 
-    assert retention_mgr.catalog_path == os.path.join(abs_base, "catalog.json")
-    assert retention_mgr.runs_dir == os.path.join(abs_base, "runs")
-    assert retention_mgr.packages_dir == os.path.join(abs_base, "packages", portal_id, "runs")
+    assert retention_mgr.catalog_path == str(Path(abs_base) / "catalog.json")
+    assert retention_mgr.runs_dir == str(Path(abs_base) / "runs")
+    assert retention_mgr.packages_dir == str(Path(abs_base) / "packages" / portal_id / "runs")

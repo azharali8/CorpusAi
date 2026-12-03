@@ -89,24 +89,24 @@ def test_package_run_success_and_directory_layout(tmp_path, sample_run_files):
         new_article_count=5,
     )
 
-    assert os.path.isdir(run_dir)
+    assert Path(run_dir).is_dir()
     assert result.is_valid is True
     assert len(result.checksum_mismatches) == 0
     assert len(result.missing_files) == 0
     assert len(result.unexpected_files) == 0
 
     # Check directory structure
-    assert os.path.exists(os.path.join(run_dir, "content", "content_html.warc.gz"))
-    assert os.path.exists(os.path.join(run_dir, "content", "content_json.warc.gz"))
-    assert os.path.exists(os.path.join(run_dir, "replay", "archive.wacz"))
-    assert os.path.exists(os.path.join(run_dir, "replay", "screenshots", "viewport.png"))
-    assert os.path.exists(os.path.join(run_dir, "run_summary.json"))
-    assert os.path.exists(os.path.join(run_dir, MANIFEST_FILENAME))
-    assert os.path.exists(os.path.join(run_dir, ENVIRONMENT_FILENAME))
-    assert os.path.exists(os.path.join(run_dir, CHECKSUMS_FILENAME))
+    assert (Path(run_dir) / "content" / "content_html.warc.gz").exists()
+    assert (Path(run_dir) / "content" / "content_json.warc.gz").exists()
+    assert (Path(run_dir) / "replay" / "archive.wacz").exists()
+    assert (Path(run_dir) / "replay" / "screenshots" / "viewport.png").exists()
+    assert (Path(run_dir) / "run_summary.json").exists()
+    assert (Path(run_dir) / MANIFEST_FILENAME).exists()
+    assert (Path(run_dir) / ENVIRONMENT_FILENAME).exists()
+    assert (Path(run_dir) / CHECKSUMS_FILENAME).exists()
 
     # Read manifest and verify relative paths and metadata
-    with open(os.path.join(run_dir, MANIFEST_FILENAME), "r", encoding="UTF-8") as fh:
+    with open(str(Path(run_dir) / MANIFEST_FILENAME), encoding="UTF-8") as fh:
         manifest = json.load(fh)
     assert manifest["run_id"] == run_id
     assert manifest["portal_id"] == portal_id
@@ -115,7 +115,7 @@ def test_package_run_success_and_directory_layout(tmp_path, sample_run_files):
     assert manifest["inventory"]["replay_wacz"] == "replay/archive.wacz"
 
     # Verify environment metadata
-    with open(os.path.join(run_dir, ENVIRONMENT_FILENAME), "r", encoding="UTF-8") as fh:
+    with open(str(Path(run_dir) / ENVIRONMENT_FILENAME), encoding="UTF-8") as fh:
         env_meta = json.load(fh)
     assert "python_version" in env_meta
     assert "platform_system" in env_meta
@@ -138,9 +138,9 @@ def test_optional_artifacts_no_phantoms(tmp_path, sample_run_files):
     )
 
     assert result.is_valid is True
-    assert os.path.exists(os.path.join(run_dir, "content", "content_html.warc.gz"))
-    assert not os.path.exists(os.path.join(run_dir, "content", "content_json.warc.gz"))
-    assert not os.path.exists(os.path.join(run_dir, "replay", "archive.wacz"))
+    assert (Path(run_dir) / "content" / "content_html.warc.gz").exists()
+    assert not (Path(run_dir) / "content" / "content_json.warc.gz").exists()
+    assert not (Path(run_dir) / "replay" / "archive.wacz").exists()
 
 
 def test_verification_detects_corrupted_file(tmp_path, sample_run_files):
@@ -159,7 +159,7 @@ def test_verification_detects_corrupted_file(tmp_path, sample_run_files):
     assert result.is_valid is True
 
     # Tamper with the packaged WARC file
-    tampered_file = os.path.join(run_dir, "content", "content_html.warc.gz")
+    tampered_file = str(Path(run_dir) / "content" / "content_html.warc.gz")
     with open(tampered_file, "ab") as fh:
         fh.write(b"CORRUPTED EXTRA BYTES")
 
@@ -184,7 +184,7 @@ def test_verification_detects_missing_file(tmp_path, sample_run_files):
     )
 
     # Delete manifest
-    os.remove(os.path.join(run_dir, MANIFEST_FILENAME))
+    os.remove(str(Path(run_dir) / MANIFEST_FILENAME))
 
     verify_after = PackageVerifier.verify_package(run_dir)
     assert verify_after.is_valid is False
@@ -206,7 +206,7 @@ def test_verification_detects_unexpected_file(tmp_path, sample_run_files):
     )
 
     # Inject unexpected file
-    rogue_path = os.path.join(run_dir, "content", "untracked_secret.txt")
+    rogue_path = str(Path(run_dir) / "content" / "untracked_secret.txt")
     with open(rogue_path, "w", encoding="UTF-8") as fh:
         fh.write("unexpected payload")
 
@@ -277,9 +277,9 @@ def test_packaging_failure_cleans_up_staging(tmp_path):
         src.archive.archive_package.compute_file_sha256 = orig_compute
 
     # Final run directory must not exist
-    assert not os.path.exists(packager.get_run_dir(portal_id, run_id))
+    assert not Path(packager.get_run_dir(portal_id, run_id)).exists()
     # Staging directory must have been cleaned up
-    if os.path.exists(runs_dir):
+    if Path(runs_dir).exists():
         remaining = os.listdir(runs_dir)
         assert len(remaining) == 0
 
@@ -367,8 +367,8 @@ def test_deposit_metadata_inclusion_and_validation(tmp_path, sample_run_files):
     )
 
     assert result.is_valid is True
-    dep_json = os.path.join(run_dir, DEPOSIT_METADATA_FILENAME)
-    assert os.path.exists(dep_json)
+    dep_json = str(Path(run_dir) / DEPOSIT_METADATA_FILENAME)
+    assert Path(dep_json).exists()
     loaded = DepositMetadata.load_from_json(dep_json)
     assert loaded.title == "CorpusAI Research Web Archive"
     assert loaded.creators[0].name == "CorpusAI Research Team"
@@ -431,7 +431,7 @@ def test_controlled_crawl_to_archival_package_integration(tmp_path):
                 "content_hash": content_hash,
                 "raw_hash": content_hash,
                 "warc_file": warc_path_run1,
-                "warc_record_id": f"<urn:uuid:run1-{os.path.basename(art_url)}>",
+                "warc_record_id": f"<urn:uuid:run1-{Path(art_url).name}>",
                 "content_capture_status": "CAPTURED",
             }
 
@@ -445,7 +445,7 @@ def test_controlled_crawl_to_archival_package_integration(tmp_path):
         )
 
         harvester.save_to_warc(warc_path_run1)
-        assert os.path.exists(warc_path_run1)
+        assert Path(warc_path_run1).exists()
         assert len(state1.articles) == 2
 
         # Package Run 1
@@ -477,13 +477,13 @@ def test_controlled_crawl_to_archival_package_integration(tmp_path):
         assert catalog.latest_successful_run_id == run1_id
 
         # Confirm package contains real WARC and readable records
-        packaged_warc = os.path.join(run1_dir, "content", "content_html.warc.gz")
-        assert os.path.exists(packaged_warc)
+        packaged_warc = str(Path(run1_dir) / "content" / "content_html.warc.gz")
+        assert Path(packaged_warc).exists()
         warc_records = _read_warc_records(packaged_warc)
         assert len(warc_records) >= 2
 
         # Read manifest and verify provenance linkage
-        with open(os.path.join(run1_dir, MANIFEST_FILENAME), "r", encoding="UTF-8") as fh:
+        with open(str(Path(run1_dir) / MANIFEST_FILENAME), encoding="UTF-8") as fh:
             manifest1 = json.load(fh)
         assert manifest1["run_id"] == run1_id
         assert manifest1["status"] == run1.convergence_status
@@ -544,7 +544,7 @@ def test_controlled_crawl_to_archival_package_integration(tmp_path):
         assert catalog.latest_successful_run_id == run2_id
 
         # Verify no phantom content_html.warc.gz was created
-        assert not os.path.exists(os.path.join(run2_dir, "content", "content_html.warc.gz"))
+        assert not (Path(run2_dir) / "content" / "content_html.warc.gz").exists()
 
         # Re-verify through standalone PackageVerifier
         reverify1 = PackageVerifier.verify_package(run1_dir)
@@ -571,9 +571,9 @@ def test_archive_packager_accessors_return_strings_and_preserve_hierarchy(tmp_pa
     assert isinstance(run_dir, str)
 
     abs_root = os.path.abspath(str(tmp_path))
-    expected_portal = os.path.join(abs_root, "portal-alpha")
-    expected_runs = os.path.join(abs_root, "portal-alpha", "runs")
-    expected_run = os.path.join(abs_root, "portal-alpha", "runs", "run-123")
+    expected_portal = str(Path(abs_root) / "portal-alpha")
+    expected_runs = str(Path(abs_root) / "portal-alpha" / "runs")
+    expected_run = str(Path(abs_root) / "portal-alpha" / "runs" / "run-123")
 
     assert portal_dir == expected_portal
     assert runs_dir == expected_runs
@@ -599,11 +599,11 @@ def test_package_run_with_qa_files_and_checksum_forward_slash(tmp_path, sample_r
     )
 
     assert result.is_valid is True
-    assert os.path.exists(os.path.join(run_dir, "qa", "qa_summary.json"))
+    assert (Path(run_dir) / "qa" / "qa_summary.json").exists()
 
     # Verify checksums.sha256 keys use forward slashes strictly
-    checksums_path = os.path.join(run_dir, CHECKSUMS_FILENAME)
-    assert os.path.exists(checksums_path)
+    checksums_path = str(Path(run_dir) / CHECKSUMS_FILENAME)
+    assert Path(checksums_path).exists()
     with open(checksums_path, encoding="UTF-8") as fh:
         lines = fh.readlines()
 
@@ -828,10 +828,10 @@ def test_package_run_supports_valid_nested_extra_artifacts(tmp_path, sample_run_
     )
 
     assert result.is_valid is True
-    assert os.path.exists(os.path.join(run_dir, "metrics", "subfolder", "summary.json"))
+    assert (Path(run_dir) / "metrics" / "subfolder" / "summary.json").exists()
 
     # Checksum manifest inspection
-    checksums_path = os.path.join(run_dir, CHECKSUMS_FILENAME)
+    checksums_path = str(Path(run_dir) / CHECKSUMS_FILENAME)
     with open(checksums_path, encoding="UTF-8") as fh:
         lines = fh.readlines()
 
@@ -867,8 +867,8 @@ def test_package_run_screenshot_and_qa_reject_nested_filenames(tmp_path, sample_
         qa_files={"summary.json": str(qa_doc)},
     )
     assert result.is_valid is True
-    assert os.path.exists(os.path.join(run_dir, "replay", "screenshots", "viewport.png"))
-    assert os.path.exists(os.path.join(run_dir, "qa", "summary.json"))
+    assert (Path(run_dir) / "replay" / "screenshots" / "viewport.png").exists()
+    assert (Path(run_dir) / "qa" / "summary.json").exists()
 
     # 2. Nested screenshot filenames are rejected
     for nested_shot in ["nested/shot.png", "nested\\shot.png", "a/b/c.png"]:
