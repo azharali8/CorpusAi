@@ -13,7 +13,6 @@ Provides:
 """
 
 import io
-import os
 import re
 import json
 import logging

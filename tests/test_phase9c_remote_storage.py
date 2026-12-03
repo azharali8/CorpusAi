@@ -18,7 +18,6 @@ Verifies all critical distributed failure modes without live network or external
 14. Fresh-directory restoration of a previously committed baseline.
 """
 
-import os
 import copy
 import json
 import hashlib

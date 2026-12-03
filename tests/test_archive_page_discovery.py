@@ -13,7 +13,6 @@ Tests run offline using local HTML fixture slices and mock structures:
 9. order mismatch detected separately from set mismatch.
 """
 
-import os
 import sys
 import inspect
 

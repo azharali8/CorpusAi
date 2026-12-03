@@ -9,8 +9,6 @@ Verifies:
 5. Generated files are valid WARCs readable by ArchiveIterator.
 """
 
-import os
-
 import pytest
 from warcio.archiveiterator import ArchiveIterator
 
