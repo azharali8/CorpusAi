@@ -26,7 +26,6 @@ Covers:
 22. Normal retry and completion behavior unhindered under valid lease.
 """
 
-import os
 import sqlite3
 from pathlib import Path
 from datetime import datetime, timezone, timedelta

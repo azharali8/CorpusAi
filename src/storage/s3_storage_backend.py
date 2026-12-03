@@ -25,7 +25,6 @@ of write (same guarantee as the MockRemoteStorageBackend).  The PreconditionFail
 should treat this as a CAS conflict and not retry blindly.
 """
 
-import os
 import json
 import time
 import logging
