@@ -21,25 +21,25 @@ Validates:
 17. Unchanged incremental runs producing zero new WARC artifacts.
 """
 
-import json
-import logging
 import os
 import sys
-from typing import Any, Dict, List
+import json
+import logging
 import unittest.mock as mock
+from typing import Any, Dict, List
 
 import pytest
 
+import src.corpusai_run as corpusai_run
 from src.archive.archive_catalog import ArchiveCatalog
-from src.archive.archive_package import PackageVerificationResult, PackageVerifier
+from src.archive.incremental_run import IncrementalRun
 from src.extraction.downloader import DownloadedResource
 from src.crawling_logic.incremental_archive_policy import (
     IncrementalArchivePolicy,
     IncrementalCrawlBudget,
 )
-from src.archive.incremental_run import IncrementalRun
 from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
-import src.corpusai_run as corpusai_run
+from src.archive.archive_package import PackageVerificationResult, PackageVerifier
 
 
 # ---------------------------------------------------------------------------
@@ -179,8 +179,8 @@ def test_runner_baseline_converged_exits_0(tmp_path):
     run_dir = os.path.join(results_dir, entry.run_dir)
     summary_path = os.path.join(run_dir, "run_summary.json")
     assert os.path.exists(summary_path)
-    with open(summary_path, "r", encoding="utf-8") as f:
-        summary = json.load(f)
+    with open(summary_path, encoding="UTF-8") as fh:
+        summary = json.load(fh)
     assert summary["convergence_status"] == "CONVERGED"
     assert summary["article_count"] == 2
 
@@ -566,8 +566,8 @@ def test_logging_contains_key_fields(tmp_path):
     run_folders = os.listdir(runs_dir)
     log_file = os.path.join(runs_dir, run_folders[0], "run.log")
 
-    with open(log_file, "r", encoding="utf-8") as f:
-        log_content = f.read()
+    with open(log_file, encoding="UTF-8") as fh:
+        log_content = fh.read()
 
     assert "wordpress-news" in log_content
     assert "Run ID:" in log_content or "run-" in log_content

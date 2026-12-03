@@ -12,14 +12,14 @@ Coverage:
 - Backward-compat re-export from src.replay.replay_validation
 """
 
-import hashlib
 import os
+import hashlib
 import tempfile
 
 import pytest
 
-from src.utils.manifest import generate_sha256_manifest
 from src.utils.crypto import sha256_file
+from src.utils.manifest import generate_sha256_manifest
 
 
 # ---------------------------------------------------------------------------

@@ -2,15 +2,17 @@
 Unit tests for CorpusAI SQLite Repository, DAO, and Migration Tool.
 """
 
-import pytest
 import json
 from pathlib import Path
-from src.storage.sqlite_backend import CorpusAIStateDatabase
+
+import pytest
+
 from src.storage.repository import CorpusAIRepository
 from src.storage.migration_tool import StateMigrationTool
+from src.storage.sqlite_backend import CorpusAIStateDatabase
 from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.archive.portal_state import PortalState, ArticleState, ArchivePageState
 from src.archive.content_url_registry import ContentURLRegistry, ContentURLEntry
+from src.archive.portal_state import PortalState, ArticleState, ArchivePageState
 
 
 @pytest.fixture
@@ -464,14 +466,14 @@ def test_finalizing_run_recovery_with_valid_promoted_package(tmp_path):
     pkg_dir.mkdir(parents=True, exist_ok=True)
 
     # Create package files
-    (pkg_dir / "manifest.json").write_text('{"run_id": "run-fin-1", "portal_id": "wordpress-news"}', encoding="utf-8")
-    (pkg_dir / "environment.json").write_text('{"python_version": "3.13"}', encoding="utf-8")
-    (pkg_dir / "portal_state.json").write_text('{}', encoding="utf-8")
+    (pkg_dir / "manifest.json").write_text('{"run_id": "run-fin-1", "portal_id": "wordpress-news"}', encoding="UTF-8")
+    (pkg_dir / "environment.json").write_text('{"python_version": "3.13"}', encoding="UTF-8")
+    (pkg_dir / "portal_state.json").write_text('{}', encoding="UTF-8")
     m_hash = hashlib.sha256(b'{"run_id": "run-fin-1", "portal_id": "wordpress-news"}').hexdigest()
     e_hash = hashlib.sha256(b'{"python_version": "3.13"}').hexdigest()
     s_hash = hashlib.sha256(b'{}').hexdigest()
     checksums_content = f"{m_hash}  manifest.json\n{e_hash}  environment.json\n{s_hash}  portal_state.json\n"
-    (pkg_dir / "checksums.sha256").write_text(checksums_content, encoding="utf-8")
+    (pkg_dir / "checksums.sha256").write_text(checksums_content, encoding="UTF-8")
 
     db_file = results_dir / "storage" / "corpusai_state.db"
     db_file.parent.mkdir(parents=True, exist_ok=True)

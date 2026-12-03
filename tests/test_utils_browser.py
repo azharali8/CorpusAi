@@ -11,8 +11,8 @@ Verifies:
 """
 
 import os
-import shutil
 import sys
+import shutil
 from unittest import mock
 
 import pytest

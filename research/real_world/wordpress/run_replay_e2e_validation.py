@@ -24,7 +24,7 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 import urllib.request
-from src.replay_server import (
+from src.replay.replay_server import (
     ArchiveReplayServer,
     ReplayArchive,
     compare_screenshots,
@@ -109,7 +109,7 @@ def run_e2e_wordpress_replay_validation():
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        encoding="utf-8",
+        encoding="UTF-8",
         errors="replace",
         timeout=10,
     )
@@ -130,7 +130,7 @@ def run_e2e_wordpress_replay_validation():
         ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        encoding="utf-8",
+        encoding="UTF-8",
         errors="replace",
         timeout=25,
     )
@@ -236,8 +236,8 @@ def run_e2e_wordpress_replay_validation():
     }
 
     report_path = os.path.join(OUTPUT_DIR, "replay_verification_report.json")
-    with open(report_path, "w", encoding="utf-8") as f:
-        json.dump(report_data, f, indent=2)
+    with open(report_path, "w", encoding="UTF-8") as fh:
+        json.dump(report_data, fh, indent=2)
 
     # 9. Multi-Page Archive Replay Demonstration
     print("\n9. Demonstrating Multi-Page Archive Replay Session...")
@@ -266,7 +266,7 @@ def run_e2e_wordpress_replay_validation():
             ],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            encoding="utf-8",
+            encoding="UTF-8",
             errors="replace",
             timeout=25,
         )
@@ -282,8 +282,8 @@ def run_e2e_wordpress_replay_validation():
             "second_page_rendered": second_target,
             "second_page_screenshot": os.path.relpath(second_screenshot, PROJECT_ROOT).replace("\\", "/"),
         }
-        with open(report_path, "w", encoding="utf-8") as f:
-            json.dump(report_data, f, indent=2)
+        with open(report_path, "w", encoding="UTF-8") as fh:
+            json.dump(report_data, fh, indent=2)
 
     server.stop()
     print(f"\nReport written to: {report_path}")

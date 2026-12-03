@@ -19,21 +19,20 @@ Covers:
 10. Changed content and asset detection across crawl runs.
 """
 
-import gzip
 import io
-import json
 import os
 import re
-import shutil
-import subprocess
+import gzip
+import json
 import time
-from typing import Any, Dict, List
-import urllib.request
+import shutil
 import zipfile
+import subprocess
+import urllib.request
+from typing import Any, Dict, List
 
 import pytest
 
-from src.extraction.downloader import DownloadedResource, ResourcePreservationHarvester
 from src.replay.replay_server import (
     ArchivedResource,
     ArchiveReplayServer,
@@ -42,6 +41,7 @@ from src.replay.replay_server import (
     normalize_lookup_url,
 )
 from src.replay.warc_utils import create_warc_response_file
+from src.extraction.downloader import DownloadedResource, ResourcePreservationHarvester
 
 
 # ---------------------------------------------------------------------------
@@ -640,8 +640,8 @@ def test_multipage_portal_state_loading(tmp_path):
         }
     }
     synth_file = str(tmp_path / "synthetic_portal_state.json")
-    with open(synth_file, "w", encoding="utf-8") as f:
-        json.dump(synthetic_state, f)
+    with open(synth_file, "w", encoding="UTF-8") as fh:
+        json.dump(synthetic_state, fh)
 
     synth_count = archive.load_portal_state(synth_file)
     assert synth_count == 1
@@ -841,7 +841,7 @@ def test_browser_external_request_blocking():
             cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            encoding="utf-8",
+            encoding="UTF-8",
             errors="replace",
             timeout=20,
         )

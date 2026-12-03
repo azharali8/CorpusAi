@@ -31,14 +31,12 @@ import time
 import logging
 import datetime
 import threading
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Dict, List, Optional, Tuple
 
 import boto3
 from botocore.exceptions import ClientError
 
-from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.utils.crypto import _hash_stream, sha256_bytes, sha256_file
 from src.storage.remote_storage_contract import (
     BaselinePointer,
     LeaseInfo,
@@ -50,6 +48,8 @@ from src.storage.remote_storage_contract import (
     RemoteStorageContract,
     RemoteStorageError,
 )
+from src.utils.crypto import _hash_stream, sha256_bytes, sha256_file
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 
 logger = logging.getLogger(__name__)
 
@@ -248,10 +248,13 @@ class S3RemoteStorageBackend(RemoteStorageContract):
     def _package_prefix(self, portal_id: str, run_id: str) -> str:
         return self._key(f"packages/{portal_id}/runs/{run_id}/")
 
+    @staticmethod
+    def _normalize_rel_path(rel_path: str) -> str:
+        """Normalize a logical artifact relative path to forward slashes without leading '/'."""
+        return PureWindowsPath(rel_path).as_posix().lstrip("/")
+
     def _artifact_key(self, portal_id: str, run_id: str, rel_path: str) -> str:
-        # S3 keys are logical forward-slash delimited URIs, not host filesystem paths.
-        # Ensure Windows backslashes are normalized to '/' regardless of the host OS.
-        norm = rel_path.replace("\\", "/").lstrip("/")
+        norm = self._normalize_rel_path(rel_path)
         return self._key(f"packages/{portal_id}/runs/{run_id}/{norm}")
 
     def _quarantine_key(self, portal_id: str, quarantine_id: str) -> str:
@@ -763,7 +766,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         """
         result: Dict[str, RemoteArtifactMetadata] = {}
         for rel_path, local_abs_path in local_files.items():
-            norm_rel = rel_path.replace("\\", "/").lstrip("/")
+            norm_rel = self._normalize_rel_path(rel_path)
             s3_key = self._artifact_key(portal_id, run_id, norm_rel)
 
             try:
@@ -902,7 +905,7 @@ class S3RemoteStorageBackend(RemoteStorageContract):
         """
         mismatches: List[str] = []
         for rel_path, expected_sha256 in expected_checksums.items():
-            norm_rel = rel_path.replace("\\", "/").lstrip("/")
+            norm_rel = self._normalize_rel_path(rel_path)
             s3_key = self._artifact_key(portal_id, run_id, norm_rel)
 
             try:

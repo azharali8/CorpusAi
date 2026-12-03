@@ -29,7 +29,7 @@ if PROJECT_ROOT not in sys.path:
 
 import requests
 
-from src.article_inspector import (
+from src.extraction.article_inspector import (
     classify_image_role,
     classify_json_payload,
     compare_html_and_json_content,
@@ -38,7 +38,7 @@ from src.article_inspector import (
     extract_referenced_assets,
     inspect_lazy_loading,
 )
-from src.warc_utils import calculate_warc_sha256, create_warc_response_file
+from src.replay.warc_utils import calculate_warc_sha256, create_warc_response_file
 
 TARGET_ARTICLE_URL = "https://wordpress.org/news/2026/09/owa-president/"
 TARGET_SLUG = "owa-president"
@@ -169,8 +169,8 @@ def run_phase_5c(
     # Step 4: Content Image Classification (article_content vs site_chrome)
     image_inventory = extract_content_images(html_text, page_url=TARGET_ARTICLE_URL)
     content_images_path = os.path.join(output_dir, "content_image_inventory.json")
-    with open(content_images_path, "w", encoding="utf-8") as f:
-        json.dump(image_inventory, f, indent=2, ensure_ascii=False)
+    with open(content_images_path, "w", encoding="UTF-8") as fh:
+        json.dump(image_inventory, fh, indent=2, ensure_ascii=False)
 
     # Step 5: Check Browsertrix / Docker environment
     env_check = check_browsertrix_environment()
@@ -244,8 +244,8 @@ def run_phase_5c(
     }
 
     rep_comp_path = os.path.join(output_dir, "representation_comparison.json")
-    with open(rep_comp_path, "w", encoding="utf-8") as f:
-        json.dump(representation_comparison, f, indent=2, ensure_ascii=False)
+    with open(rep_comp_path, "w", encoding="UTF-8") as fh:
+        json.dump(representation_comparison, fh, indent=2, ensure_ascii=False)
 
     # Step 7: Page Resource Manifest
     page_resource_manifest = {
@@ -290,8 +290,8 @@ def run_phase_5c(
     }
 
     manifest_path = os.path.join(output_dir, "page_resource_manifest.json")
-    with open(manifest_path, "w", encoding="utf-8") as f:
-        json.dump(page_resource_manifest, f, indent=2, ensure_ascii=False)
+    with open(manifest_path, "w", encoding="UTF-8") as fh:
+        json.dump(page_resource_manifest, fh, indent=2, ensure_ascii=False)
 
     # Step 8: Generate Manual Replay Checklist
     generate_replay_checklist(
@@ -345,8 +345,8 @@ def generate_replay_checklist(
         "",
     ]
 
-    with open(file_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    with open(file_path, "w", encoding="UTF-8") as fh:
+        fh.write("\n".join(lines))
 
 
 if __name__ == "__main__":

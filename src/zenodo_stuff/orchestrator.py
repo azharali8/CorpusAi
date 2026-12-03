@@ -6,9 +6,6 @@ import logging
 import itertools
 from typing import Any, Callable, Optional, Set
 
-from src.zenodo_stuff.registry import DepositRegistry
-from src.zenodo_stuff.client_contract import RepositoryDepositClient
-from src.zenodo_stuff.fingerprint import compute_package_fingerprint
 from src.zenodo_stuff.models import (
     DepositReceipt,
     STATUS_DRAFT_CREATED,
@@ -19,6 +16,9 @@ from src.zenodo_stuff.models import (
     STATUS_UPLOADING,
     STATUS_VERIFIED,
 )
+from src.zenodo_stuff.registry import DepositRegistry
+from src.zenodo_stuff.client_contract import RepositoryDepositClient
+from src.zenodo_stuff.fingerprint import compute_package_fingerprint
 
 logger = logging.getLogger("corpusai.deposit")
 

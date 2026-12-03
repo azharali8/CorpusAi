@@ -6,13 +6,12 @@ Simulates object store keys, byte payloads, metadata, and conditional writes.
 Moved from src/remote_storage_contract.py (Batch 2C).
 """
 
-import datetime
-import hashlib
-import json
 import os
+import json
+import hashlib
+import datetime
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 from src.storage.remote_storage_contract import (
     BaselinePointer,
     LeaseInfo,
@@ -24,6 +23,7 @@ from src.storage.remote_storage_contract import (
     RemoteStorageContract,
     RemoteStorageError,
 )
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 
 
 class MockRemoteStorageBackend(RemoteStorageContract):
@@ -218,8 +218,8 @@ class MockRemoteStorageBackend(RemoteStorageContract):
             control_etag = c_obj["etag"]
             c_dict = json.loads(c_obj["data"].decode("utf-8"))
             local_control_path = os.path.join(target_dir, "portal_control.json")
-            with open(local_control_path, "w", encoding="utf-8") as f:
-                json.dump(c_dict, f, indent=2)
+            with open(local_control_path, "w", encoding="UTF-8") as fh:
+                json.dump(c_dict, fh, indent=2)
             control_record = PortalControlRecord.from_dict(c_dict)
 
         if catalog_key in self.objects:
@@ -227,8 +227,8 @@ class MockRemoteStorageBackend(RemoteStorageContract):
             catalog_etag = cat_obj["etag"]
             cat_dict = json.loads(cat_obj["data"].decode("utf-8"))
             local_cat_path = os.path.join(target_dir, "catalog.json")
-            with open(local_cat_path, "w", encoding="utf-8") as f:
-                json.dump(cat_dict, f, indent=2)
+            with open(local_cat_path, "w", encoding="UTF-8") as fh:
+                json.dump(cat_dict, fh, indent=2)
             catalog = ArchiveCatalog.from_dict(cat_dict)
 
         # Baseline resolution: portal_control.json is STRICTLY authoritative
@@ -248,15 +248,15 @@ class MockRemoteStorageBackend(RemoteStorageContract):
                     rel_file = obj_key[len(pkg_prefix):]
                     dst_path = os.path.join(target_dir, "packages", portal_id, "runs", active_baseline_id, rel_file)
                     os.makedirs(os.path.dirname(dst_path), exist_ok=True)
-                    with open(dst_path, "wb") as f:
-                        f.write(obj_val["data"])
+                    with open(dst_path, "wb") as fh:
+                        fh.write(obj_val["data"])
 
         if deposit_key in self.objects:
             dep_obj = self.objects[deposit_key]
             deposit_data = json.loads(dep_obj["data"].decode("utf-8"))
             local_dep_path = os.path.join(target_dir, "deposit_registry.json")
-            with open(local_dep_path, "w", encoding="utf-8") as f:
-                json.dump(deposit_data, f, indent=2)
+            with open(local_dep_path, "w", encoding="UTF-8") as fh:
+                json.dump(deposit_data, fh, indent=2)
 
         return control_record, control_etag, catalog, catalog_etag, deposit_data
 
@@ -274,8 +274,8 @@ class MockRemoteStorageBackend(RemoteStorageContract):
             norm_rel = rel_path.replace("\\", "/")
             remote_key = f"packages/{portal_id}/runs/{run_id}/{norm_rel}"
 
-            with open(local_abs_path, "rb") as f:
-                file_bytes = f.read()
+            with open(local_abs_path, "rb") as fh:
+                file_bytes = fh.read()
 
             if norm_rel in self.injected_corruptions:
                 file_bytes = file_bytes + b"\x00_CORRUPTED"

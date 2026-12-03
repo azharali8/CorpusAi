@@ -2,8 +2,8 @@
 Tests for shared cryptographic utilities (src/utils/crypto.py).
 """
 
-import hashlib
 import io
+import hashlib
 from unittest.mock import patch
 
 import pytest

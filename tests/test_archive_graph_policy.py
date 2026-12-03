@@ -25,12 +25,13 @@ Verifies all 20 required test criteria:
 """
 
 import pytest
+from research.crawling.experiments.run_multilevel_experiment import execute_multilevel_crawl
+from research.crawling.experiments.multilevel_portal_simulator import MultiLevelPortalSimulator
+
 from src.crawling_logic.archive_graph_policy import (
     ArchiveGraphTraversalPolicy,
     compute_node_child_fingerprints,
 )
-from research.crawling.experiments.multilevel_portal_simulator import MultiLevelPortalSimulator
-from research.crawling.experiments.run_multilevel_experiment import execute_multilevel_crawl
 
 
 # 1. Two-level archive complete traversal

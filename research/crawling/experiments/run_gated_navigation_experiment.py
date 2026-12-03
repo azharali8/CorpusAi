@@ -5,17 +5,17 @@ Compares NAIVE, GATE_AWARE, and GATE_AND_MULTIPAGE_AWARE across Scenarios A thro
 Outputs structured metrics to results/gated_navigation_experiment.json.
 """
 
-import json
 import os
 import sys
+import json
 from typing import Any, Dict, List, Optional, Set
 
-# Add project root to sys.path
+from research.crawling.experiments.gated_portal_simulator import GatedPortalSimulator
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
 from src.crawling_logic.navigation_gate_policy import NavigationGatePolicy
 from src.crawling_logic.multipage_article_policy import MultiPageArticlePolicy
-from research.crawling.experiments.gated_portal_simulator import GatedPortalSimulator
 
 
 def execute_gated_crawl(scenario_name: str, policy_mode: str) -> Dict[str, Any]:
@@ -208,8 +208,8 @@ def run_full_gated_benchmark() -> List[Dict[str, Any]]:
     os.makedirs(results_dir, exist_ok=True)
     out_file = os.path.join(results_dir, "gated_navigation_experiment.json")
 
-    with open(out_file, "w", encoding="utf-8") as f:
-        json.dump(all_results, f, indent=2)
+    with open(out_file, "w", encoding="UTF-8") as fh:
+        json.dump(all_results, fh, indent=2)
 
     print(f"\nSaved structured benchmark results to: {out_file}")
     return all_results

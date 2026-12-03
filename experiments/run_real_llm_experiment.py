@@ -11,26 +11,26 @@ Saves results to:
 - results/real_llm_raw_response.txt
 """
 
-import json
 import os
 import sys
+import json
 import time
+
 import yaml
 
-# Ensure project root is on PYTHONPATH
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.extractor import DeterministicExtractor
-from src.rule_generator import OllamaRuleGenerator, SchemaValidationError, GenerationError
-from src.selector_validator import SelectorValidator
+from src.extraction.extractor import DeterministicExtractor
+from src.extraction.selector_validator import SelectorValidator
+from src.extraction.rule_generator import OllamaRuleGenerator, SchemaValidationError, GenerationError
 
 
 def load_html_files(file_list):
     samples = []
     for fname in file_list:
         fpath = os.path.join(os.path.dirname(__file__), "..", "data", "modified_html", fname)
-        with open(fpath, "r", encoding="utf-8") as f:
-            samples.append((fname, f.read()))
+        with open(fpath, encoding="UTF-8") as fh:
+            samples.append((fname, fh.read()))
     return samples
 
 
@@ -87,8 +87,8 @@ def run_experiment():
     results_dir = os.path.join(os.path.dirname(__file__), "..", "results")
     os.makedirs(results_dir, exist_ok=True)
     raw_response_path = os.path.join(results_dir, "real_llm_raw_response.txt")
-    with open(raw_response_path, "w", encoding="utf-8") as f:
-        f.write(generator.last_raw_response or "<No raw response received>")
+    with open(raw_response_path, "w", encoding="UTF-8") as fh:
+        fh.write(generator.last_raw_response or "<No raw response received>")
     print(f"Raw model response saved to: {os.path.relpath(raw_response_path)}")
 
     validation_results = {}
@@ -128,8 +128,8 @@ def run_experiment():
         gt_path = os.path.join(os.path.dirname(__file__), "..", "data", "ground_truth", "modified_portal.yaml")
         ground_truth = {}
         if os.path.exists(gt_path):
-            with open(gt_path, "r", encoding="utf-8") as f:
-                gt_data = yaml.safe_load(f)
+            with open(gt_path, encoding="UTF-8") as fh:
+                gt_data = yaml.safe_load(fh)
                 ground_truth = gt_data.get("pages", {}).get(held_out_name, {})
 
         correct_count = 0
@@ -186,8 +186,8 @@ def run_experiment():
     }
 
     json_result_path = os.path.join(results_dir, "real_llm_experiment.json")
-    with open(json_result_path, "w", encoding="utf-8") as f:
-        json.dump(experiment_record, f, indent=2)
+    with open(json_result_path, "w", encoding="UTF-8") as fh:
+        json.dump(experiment_record, fh, indent=2)
 
     print(f"\nStructured experiment record saved to: {os.path.relpath(json_result_path)}")
     print("=" * 60)

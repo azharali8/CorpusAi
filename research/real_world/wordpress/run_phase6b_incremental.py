@@ -11,28 +11,28 @@ Executes a bounded baseline crawl pilot:
 - generates manifest.json, portal_state.json, run_summary.json, incremental_report.md, checksums.sha256, request_log.json
 """
 
-import hashlib
-import json
 import os
 import sys
+import json
 import time
-from typing import Any, Dict, List, Tuple
-from urllib.parse import urljoin, urlparse
+import hashlib
 import urllib.request
 import urllib.robotparser
+from typing import Any, Dict, List, Tuple
+from urllib.parse import urljoin, urlparse
+
 from bs4 import BeautifulSoup
 
-# Add project root to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
+from src.archive.incremental_run import IncrementalRun
+from src.archive.run_comparison import RunComparisonEngine
+from src.extraction.article_inspector import extract_article_metadata
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
+from src.replay.replay_validation import compute_file_sha256, generate_sha256_manifest
 from src.crawling_logic.archive_visit_policy import normalize_article_url, compute_page_fingerprints
-from src.article_inspector import extract_article_metadata
-from src.portal_state import ArticleState, ArchivePageState, PortalState
-from src.incremental_run import IncrementalRun
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.run_comparison import RunComparisonEngine
-from src.replay_validation import compute_file_sha256, generate_sha256_manifest
 
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
@@ -266,14 +266,14 @@ def run_phase6b_pilot():
         "completed_at": completed_time,
     }
     summary_file = os.path.join(RESULTS_DIR, "run_summary.json")
-    with open(summary_file, "w", encoding="utf-8") as f:
-        json.dump(summary_data, f, indent=2)
+    with open(summary_file, "w", encoding="UTF-8") as fh:
+        json.dump(summary_data, fh, indent=2)
     print(f"   Saved run summary to: {summary_file}")
 
     # 7. Request log
     req_log_file = os.path.join(RESULTS_DIR, "request_log.json")
-    with open(req_log_file, "w", encoding="utf-8") as f:
-        json.dump(request_log, f, indent=2)
+    with open(req_log_file, "w", encoding="UTF-8") as fh:
+        json.dump(request_log, fh, indent=2)
     print(f"   Saved request log ({len(request_log)} requests) to: {req_log_file}")
 
     # 8. Human-readable report
@@ -315,8 +315,8 @@ def run_phase6b_pilot():
 """
 
     report_file = os.path.join(RESULTS_DIR, "incremental_report.md")
-    with open(report_file, "w", encoding="utf-8") as f:
-        f.write(report_md)
+    with open(report_file, "w", encoding="UTF-8") as fh:
+        fh.write(report_md)
     print(f"   Saved incremental report to: {report_file}")
 
     # 9. Register in catalog
@@ -348,8 +348,8 @@ def run_phase6b_pilot():
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=RESULTS_DIR)
     checksums_file = os.path.join(RESULTS_DIR, "checksums.sha256")
-    with open(checksums_file, "w", encoding="utf-8") as f:
-        f.write(checksums_manifest_str)
+    with open(checksums_file, "w", encoding="UTF-8") as fh:
+        fh.write(checksums_manifest_str)
     print(f"   Saved checksums to: {checksums_file}")
 
     print("\n" + "=" * 80)

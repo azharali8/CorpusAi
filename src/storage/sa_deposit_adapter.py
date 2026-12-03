@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool, StaticPool
 from sqlalchemy import Engine, create_engine, event, select, text
 
+from src.storage.sql_persistence import SQLPersistenceAdapter
 from src.storage.sa_models import DepositArtifactORM, DepositRecordORM
 from src.zenodo_stuff.models import DepositReceipt, UploadedArtifactRecord
 
@@ -63,7 +64,7 @@ def create_sa_deposit_engine(
     return engine
 
 
-class SADepositPersistenceAdapter:
+class SADepositPersistenceAdapter(SQLPersistenceAdapter):
     """
     Persistence adapter encapsulating all SQLAlchemy session and transaction management.
     """

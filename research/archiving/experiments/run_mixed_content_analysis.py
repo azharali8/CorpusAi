@@ -3,19 +3,18 @@ Analysis runner to evaluate WARC mixed-content classification and filtering.
 Outputs structured metrics to results/warc_mixed_content_analysis.json.
 """
 
-import json
 import os
 import sys
+import json
 from typing import Any, Dict, List
-
-# Add project root to sys.path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
 from research.archiving.experiments.inspect_warc_records import (
     classify_record_content,
     filter_usable_html_records,
     inspect_warc_file,
 )
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
 
 def run_analysis(warc_path: str, output_json: str) -> Dict[str, Any]:
@@ -95,8 +94,8 @@ def run_analysis(warc_path: str, output_json: str) -> Dict[str, Any]:
     }
 
     os.makedirs(os.path.dirname(os.path.abspath(output_json)), exist_ok=True)
-    with open(output_json, "w", encoding="utf-8") as f:
-        json.dump(analysis_result, f, indent=2)
+    with open(output_json, "w", encoding="UTF-8") as fh:
+        json.dump(analysis_result, fh, indent=2)
 
     return analysis_result
 

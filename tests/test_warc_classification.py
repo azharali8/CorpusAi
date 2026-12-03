@@ -14,9 +14,9 @@ Verifies all 10 required test criteria:
 """
 
 import os
-import pytest
 import sys
 
+import pytest
 from research.archiving.experiments.inspect_warc_records import (
     classify_record_content,
     filter_usable_html_records,

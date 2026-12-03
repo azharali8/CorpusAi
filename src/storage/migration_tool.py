@@ -16,11 +16,11 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Tuple, Union
 
 from src.storage.repository import CorpusAIRepository
-from src.archive.content_url_registry import ContentURLRegistry
 from src.storage.sqlite_backend import CorpusAIStateDatabase
+from src.archive.content_url_registry import ContentURLRegistry
 from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.archive.portal_state import PortalState, ArticleState, ArchivePageState
 from src.zenodo_stuff.models import DepositReceipt, UploadedArtifactRecord
+from src.archive.portal_state import PortalState, ArticleState, ArchivePageState
 
 logger = logging.getLogger("corpusai.storage.migration")
 

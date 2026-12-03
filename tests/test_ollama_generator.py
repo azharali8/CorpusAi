@@ -4,6 +4,7 @@ Verifies provider behavior, strict schema gatekeeping, controlled retries, and e
 """
 
 from unittest.mock import MagicMock, patch
+
 import pytest
 import requests
 
@@ -167,7 +168,7 @@ def test_ollama_call_api_requests_transport_semantics():
     real_bad_resp = requests.Response()
     real_bad_resp.status_code = 200
     real_bad_resp._content = b"<html><body>Not JSON</body></html>"
-    real_bad_resp.encoding = "utf-8"
+    real_bad_resp.encoding="UTF-8"
 
     # Context manager mock wrapper to assert proper socket/response cleanup
     mock_ctx = MagicMock()

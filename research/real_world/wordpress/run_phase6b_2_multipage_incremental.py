@@ -12,29 +12,29 @@ Executes ONE controlled multi-page incremental run:
 - Updates results/wordpress_validation/phase6b/catalog.json
 """
 
-import hashlib
-import json
 import os
 import sys
+import json
 import time
-from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urljoin, urlparse
+import hashlib
 import urllib.request
 import urllib.robotparser
+from urllib.parse import urljoin, urlparse
+from typing import Any, Dict, List, Optional, Tuple
+
 from bs4 import BeautifulSoup
 
-# Ensure project root in sys.path
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, PROJECT_ROOT)
 
+from src.archive.incremental_run import IncrementalRun
+from src.replay.replay_validation import generate_sha256_manifest
+from src.extraction.article_inspector import extract_article_metadata
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
+from src.archive.run_comparison import RunComparisonEngine, IncrementalDiff
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
 from src.crawling_logic.archive_visit_policy import compute_page_fingerprints, normalize_article_url
-from src.article_inspector import extract_article_metadata
-from src.portal_state import ArticleState, ArchivePageState, PortalState
-from src.incremental_run import IncrementalRun
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.run_comparison import RunComparisonEngine, IncrementalDiff
-from src.replay_validation import generate_sha256_manifest
 
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
@@ -295,8 +295,8 @@ def run_phase6b_2_multipage_incremental():
     # 6. Compute Diff
     diff = RunComparisonEngine.compare_states(baseline_state, portal_state)
     diff_file = os.path.join(MULTIPAGE_INC_DIR, "diff.json")
-    with open(diff_file, "w", encoding="utf-8") as f:
-        json.dump(diff.to_dict(), f, indent=2)
+    with open(diff_file, "w", encoding="UTF-8") as fh:
+        json.dump(diff.to_dict(), fh, indent=2)
 
     # Metrics computation
     reused_count = sum(1 for a in articles_state.values() if a.content_capture_status == "REUSED")
@@ -366,13 +366,13 @@ def run_phase6b_2_multipage_incremental():
         "completed_at": completed_time,
     }
     summary_file = os.path.join(MULTIPAGE_INC_DIR, "run_summary.json")
-    with open(summary_file, "w", encoding="utf-8") as f:
-        json.dump(summary_data, f, indent=2)
+    with open(summary_file, "w", encoding="UTF-8") as fh:
+        json.dump(summary_data, fh, indent=2)
 
     # 9. Save Request Log
     req_log_file = os.path.join(MULTIPAGE_INC_DIR, "request_log.json")
-    with open(req_log_file, "w", encoding="utf-8") as f:
-        json.dump(request_log, f, indent=2)
+    with open(req_log_file, "w", encoding="UTF-8") as fh:
+        json.dump(request_log, fh, indent=2)
 
     # 10. Human-Readable Report
     report_md = f"""# Phase 6B.2 Real Multi-Page Incremental Crawl Report
@@ -439,8 +439,8 @@ def run_phase6b_2_multipage_incremental():
 """
 
     report_file = os.path.join(MULTIPAGE_INC_DIR, "multipage_incremental_report.md")
-    with open(report_file, "w", encoding="utf-8") as f:
-        f.write(report_md)
+    with open(report_file, "w", encoding="UTF-8") as fh:
+        fh.write(report_md)
 
     # 11. Update Catalog
     catalog = ArchiveCatalog.load_or_create(CATALOG_PATH, portal_id="wordpress-news")
@@ -471,8 +471,8 @@ def run_phase6b_2_multipage_incremental():
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=MULTIPAGE_INC_DIR)
     checksums_file = os.path.join(MULTIPAGE_INC_DIR, "checksums.sha256")
-    with open(checksums_file, "w", encoding="utf-8") as f:
-        f.write(checksums_manifest_str)
+    with open(checksums_file, "w", encoding="UTF-8") as fh:
+        fh.write(checksums_manifest_str)
 
     print("\n" + "=" * 80)
     print("PHASE 6B.2 MULTI-PAGE INCREMENTAL CRAWL COMPLETE")

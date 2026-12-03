@@ -14,26 +14,26 @@ Scenarios tested:
 7. Budget exhaustion: partial traversal recorded cleanly without false success classification.
 """
 
-import http.server
-import json
 import os
-import socketserver
+import json
 import threading
-from typing import Any, Dict, List, Optional
+import http.server
+import socketserver
 import urllib.parse
 import urllib.request
+from typing import Any, Dict, List, Optional
 
 import pytest
 from warcio.archiveiterator import ArchiveIterator
 
-from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.extraction.downloader import DownloadedResource, ResourcePreservationHarvester
 from src.crawling_logic.incremental_archive_policy import (
     IncrementalArchivePolicy,
     IncrementalCrawlBudget,
 )
-from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 from src.archive.run_comparison import IncrementalDiff, RunComparisonEngine
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
+from src.extraction.downloader import DownloadedResource, ResourcePreservationHarvester
 
 
 class ControlledPortalHandler(http.server.BaseHTTPRequestHandler):

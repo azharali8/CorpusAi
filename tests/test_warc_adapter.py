@@ -7,9 +7,10 @@ and graceful degradation when webarticlecurator is unavailable.
 """
 
 import os
-import sys
 import ast
+import sys
 import inspect
+
 import pytest
 
 from src.replay.webarticlecurator_adapter import WebArticleCuratorAdapter
@@ -131,8 +132,8 @@ def test_no_shell_true_in_source():
     )
     adapter_path = os.path.normpath(adapter_path)
 
-    with open(adapter_path, "r", encoding="utf-8") as f:
-        source = f.read()
+    with open(adapter_path, encoding="UTF-8") as fh:
+        source = fh.read()
 
     # Parse the AST and look for shell=True keyword arguments
     tree = ast.parse(source)

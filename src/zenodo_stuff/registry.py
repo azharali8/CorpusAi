@@ -17,6 +17,7 @@ from typing import Dict, Optional, Union
 
 from src.zenodo_stuff.models import DepositReceipt
 from src.utils.serialization import atomic_write_json
+from src.storage.sql_persistence import SQLPersistenceAdapter
 from src.storage.sa_deposit_adapter import SADepositPersistenceAdapter
 
 logger = logging.getLogger("corpusai.deposit.registry")
@@ -32,7 +33,7 @@ class DepositRegistry:
         self,
         registry_path: Optional[Union[str, Path]] = None,
         db_path: Optional[Union[str, Path]] = None,
-        adapter: Optional[SADepositPersistenceAdapter] = None,
+        adapter: Optional[SQLPersistenceAdapter] = None,
     ):
         """
         Initialize the DepositRegistry.
@@ -104,7 +105,7 @@ class DepositRegistry:
         cls,
         registry_path: Union[str, Path],
         db_path: Optional[Union[str, Path]] = None,
-        adapter: Optional[SADepositPersistenceAdapter] = None,
+        adapter: Optional[SQLPersistenceAdapter] = None,
     ) -> "DepositRegistry":
         """
         Factory method preserved for backward-compatibility.

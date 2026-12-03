@@ -18,19 +18,18 @@ Covers:
 14. Production API URLs and public publishing are blocked by default.
 """
 
-import hashlib
 import io
-import json
 import os
+import json
 import shutil
+import hashlib
 import tempfile
-from typing import Any, Dict, List
 from pathlib import Path
 import unittest.mock as mock
+from typing import Any, Dict, List
 
 import pytest
 
-from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 from src.archive.archive_package import (
     ArchivePackager,
     PackageVerifier,
@@ -38,7 +37,6 @@ from src.archive.archive_package import (
     ENVIRONMENT_FILENAME,
     MANIFEST_FILENAME,
 )
-from src.archive.deposit_metadata import Creator, DepositMetadata
 from src.zenodo_stuff.zenodo_deposit import (
     DepositOrchestrator,
     DepositReceipt,
@@ -57,6 +55,8 @@ from src.zenodo_stuff.zenodo_deposit import (
     ZENODO_PRODUCTION_BASE_URL,
     compute_package_fingerprint,
 )
+from src.archive.deposit_metadata import Creator, DepositMetadata
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 
 
 # ---------------------------------------------------------------------------
@@ -97,8 +97,8 @@ def _create_valid_packaged_run(tmp_path, portal_id="wordpress-news", run_id="run
 
     # Create dummy raw content file
     raw_warc = str(tmp_path / "content.warc.gz")
-    with open(raw_warc, "wb") as f:
-        f.write(b"WARC/1.0\r\ntest article content\r\n")
+    with open(raw_warc, "wb") as fh:
+        fh.write(b"WARC/1.0\r\ntest article content\r\n")
 
     pkg_dir, v_res = packager.package_run(
         portal_id=portal_id,
@@ -488,8 +488,8 @@ def test_atomic_receipt_persistence(tmp_path):
     # Explicit export creates the JSON file
     registry.export_json(reg_file)
     assert os.path.exists(reg_file)
-    with open(reg_file, "r", encoding="utf-8") as f:
-        data = json.load(f)
+    with open(reg_file, encoding="UTF-8") as fh:
+        data = json.load(fh)
     assert "portal:run-1" in data["receipts"]
     assert data["receipts"]["portal:run-1"]["receipt_id"] == "r1"
 
@@ -516,8 +516,8 @@ def test_atomic_receipt_persistence(tmp_path):
     reloaded.register_receipt(receipt2)
     reloaded.export_json(reg_file)
 
-    with open(reg_file, "r", encoding="utf-8") as f:
-        raw_text = f.read()
+    with open(reg_file, encoding="UTF-8") as fh:
+        raw_text = fh.read()
     # Indentation and non-ASCII preservation
     assert "  \"schema_version\": \"1\"" in raw_text
     assert "Árvíztűrő tükörfúrógép 🚀" in raw_text
@@ -985,8 +985,8 @@ def test_checksum_parsing_rejects_traversal_paths(tmp_path):
 
     # Corrupt checksums.sha256 with a traversal line
     checksums_file = Path(pkg_dir) / "checksums.sha256"
-    with open(checksums_file, "a", encoding="utf-8") as f:
-        f.write("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  ../secret.txt\n")
+    with open(checksums_file, "a", encoding="UTF-8") as fh:
+        fh.write("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  ../secret.txt\n")
 
     with pytest.raises(ValueError, match="illegal or traversal path"):
         adapter.verify_remote_artifacts(receipt, pkg_dir)

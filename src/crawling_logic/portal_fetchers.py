@@ -8,8 +8,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 from bs4 import BeautifulSoup
 
-from src.archive.portal_state import PortalState
 from src.utils.crypto import sha256_bytes
+from src.archive.portal_state import PortalState
 from src.extraction.downloader import ResourcePreservationHarvester
 from src.extraction.article_inspector import extract_article_metadata
 from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery

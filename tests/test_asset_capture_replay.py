@@ -5,8 +5,9 @@ Content Image role classification, representation comparison, and replay checkli
 All tests run completely OFFLINE using fixtures and mocked responses.
 """
 
-import json
 import os
+import json
+
 import pytest
 from bs4 import BeautifulSoup
 

@@ -29,9 +29,9 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..
 sys.path.insert(0, PROJECT_ROOT)
 
 from src.crawling_logic.archive_visit_policy import compute_page_fingerprints, normalize_article_url
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.incremental_run import IncrementalRun
-from src.replay_validation import generate_sha256_manifest
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.incremental_run import IncrementalRun
+from src.replay.replay_validation import generate_sha256_manifest
 
 THREAD_URL = "https://wordpress.org/support/topic/here-has-been-a-critical-error-on-this-website-4/"
 THREAD_ID = "wordpress-thread-critical-error-4"
@@ -141,13 +141,13 @@ class ThreadState:
         }
 
     def save_to_json(self, path: str) -> None:
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, indent=2)
+        with open(path, "w", encoding="UTF-8") as fh:
+            json.dump(self.to_dict(), fh, indent=2)
 
     @classmethod
     def load_from_json(cls, path: str) -> "ThreadState":
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
+        with open(path, encoding="UTF-8") as fh:
+            data = json.load(fh)
         pages = [ThreadPageState.from_dict(p) for p in data["pages"]]
         return cls(
             thread_id=data["thread_id"],
@@ -480,12 +480,12 @@ def run_phase6d_baseline() -> str:
         "completed_at": completed_time,
     }
     summary_file = os.path.join(BASELINE_DIR, "run_summary.json")
-    with open(summary_file, "w", encoding="utf-8") as f:
-        json.dump(summary_data, f, indent=2)
+    with open(summary_file, "w", encoding="UTF-8") as fh:
+        json.dump(summary_data, fh, indent=2)
 
     req_log_file = os.path.join(BASELINE_DIR, "request_log.json")
-    with open(req_log_file, "w", encoding="utf-8") as f:
-        json.dump(request_log, f, indent=2)
+    with open(req_log_file, "w", encoding="UTF-8") as fh:
+        json.dump(request_log, fh, indent=2)
 
     # 7. Report
     pages_table = ""
@@ -539,8 +539,8 @@ def run_phase6d_baseline() -> str:
 """
 
     report_file = os.path.join(BASELINE_DIR, "thread_report.md")
-    with open(report_file, "w", encoding="utf-8") as f:
-        f.write(report_md)
+    with open(report_file, "w", encoding="UTF-8") as fh:
+        fh.write(report_md)
 
     # 8. Catalog
     catalog = ArchiveCatalog.load_or_create(CATALOG_PATH, portal_id=PORTAL_ID)
@@ -570,8 +570,8 @@ def run_phase6d_baseline() -> str:
     }
     checksums_str = generate_sha256_manifest(files_to_hash, base_dir=BASELINE_DIR)
     checksums_file = os.path.join(BASELINE_DIR, "checksums.sha256")
-    with open(checksums_file, "w", encoding="utf-8") as f:
-        f.write(checksums_str)
+    with open(checksums_file, "w", encoding="UTF-8") as fh:
+        fh.write(checksums_str)
 
     print(f"\nBaseline Complete: {run_id}")
     print(f"  Thread pages fetched: {len(pages)}")
@@ -695,8 +695,8 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
         "page_comparison": page_comparison,
     }
     diff_file = os.path.join(INCREMENTAL_DIR, "diff.json")
-    with open(diff_file, "w", encoding="utf-8") as f:
-        json.dump(diff_data, f, indent=2)
+    with open(diff_file, "w", encoding="UTF-8") as fh:
+        json.dump(diff_data, fh, indent=2)
 
     completed_time = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
@@ -751,12 +751,12 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
         "completed_at": completed_time,
     }
     summary_file = os.path.join(INCREMENTAL_DIR, "run_summary.json")
-    with open(summary_file, "w", encoding="utf-8") as f:
-        json.dump(summary_data, f, indent=2)
+    with open(summary_file, "w", encoding="UTF-8") as fh:
+        json.dump(summary_data, fh, indent=2)
 
     req_log_file = os.path.join(INCREMENTAL_DIR, "request_log.json")
-    with open(req_log_file, "w", encoding="utf-8") as f:
-        json.dump(request_log, f, indent=2)
+    with open(req_log_file, "w", encoding="UTF-8") as fh:
+        json.dump(request_log, fh, indent=2)
 
     # 7. Report
     pages_table = ""
@@ -819,8 +819,8 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
 """
 
     report_file = os.path.join(INCREMENTAL_DIR, "thread_report.md")
-    with open(report_file, "w", encoding="utf-8") as f:
-        f.write(report_md)
+    with open(report_file, "w", encoding="UTF-8") as fh:
+        fh.write(report_md)
 
     # 8. Catalog
     catalog = ArchiveCatalog.load_or_create(CATALOG_PATH, portal_id=PORTAL_ID)
@@ -851,8 +851,8 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
     }
     checksums_str = generate_sha256_manifest(files_to_hash, base_dir=INCREMENTAL_DIR)
     checksums_file = os.path.join(INCREMENTAL_DIR, "checksums.sha256")
-    with open(checksums_file, "w", encoding="utf-8") as f:
-        f.write(checksums_str)
+    with open(checksums_file, "w", encoding="UTF-8") as fh:
+        fh.write(checksums_str)
 
     print(f"\nIncremental Complete: {run_id}")
     print(f"  Thread pages fetched: {len(current_pages)}")

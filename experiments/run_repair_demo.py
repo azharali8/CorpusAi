@@ -6,19 +6,19 @@ statistical validation gatekeeping, human approval boundary, versioned history t
 and successful restoration of deterministic extraction.
 """
 
-import glob
-import json
 import os
 import sys
+import glob
+import json
+
 import yaml
 
-# Ensure project root is on PYTHONPATH
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.extractor import DeterministicExtractor
-from src.rule_repair import RuleRepairManager
-from src.rule_generator import MockRuleGenerator
-from src.selector_validator import SelectorValidator
+from src.extraction.rule_repair import RuleRepairManager
+from src.extraction.extractor import DeterministicExtractor
+from src.extraction.rule_generator import MockRuleGenerator
+from src.extraction.selector_validator import SelectorValidator
 
 
 def run_experiment():
@@ -28,8 +28,8 @@ def run_experiment():
 
     # 1. Load baseline configuration
     config_path = os.path.join(os.path.dirname(__file__), "..", "config", "selectors.yaml")
-    with open(config_path, "r", encoding="utf-8") as f:
-        baseline_config = yaml.safe_load(f)
+    with open(config_path, encoding="UTF-8") as fh:
+        baseline_config = yaml.safe_load(fh)
 
     baseline_selectors = baseline_config["selectors"]
 
@@ -43,8 +43,8 @@ def run_experiment():
     html_files = sorted(glob.glob(os.path.join(mod_dir, "*.html")))
     html_samples = []
     for p in html_files:
-        with open(p, "r", encoding="utf-8") as f:
-            html_samples.append(f.read())
+        with open(p, encoding="UTF-8") as fh:
+            html_samples.append(fh.read())
 
     print(f"\nTesting baseline selectors on {len(html_samples)} redesigned pages...")
 
@@ -117,8 +117,8 @@ def run_experiment():
     }
 
     results_path = os.path.join(os.path.dirname(__file__), "..", "results", "repair_experiment.json")
-    with open(results_path, "w", encoding="utf-8") as f:
-        json.dump(result_artifact, f, indent=2)
+    with open(results_path, "w", encoding="UTF-8") as fh:
+        json.dump(result_artifact, fh, indent=2)
 
     print(f"\nSaved experiment artifact to: {os.path.relpath(results_path)}")
     print("=" * 60)

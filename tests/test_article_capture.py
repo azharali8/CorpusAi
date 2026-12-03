@@ -7,6 +7,7 @@ These tests run completely OFFLINE using fixtures and mocked responses.
 
 import os
 import json
+
 import pytest
 from bs4 import BeautifulSoup
 
@@ -279,12 +280,12 @@ def test_json_content_classification():
 # ---------------------------------------------------------------------------
 def test_max_articles_limit_enforced(tmp_path):
     disc_file = str(tmp_path / "discovered_urls.txt")
-    with open(disc_file, "w", encoding="utf-8") as f:
+    with open(disc_file, "w", encoding="UTF-8") as fh:
         for i in range(10):
-            f.write(f"https://wordpress.org/news/2026/09/article-{i}\n")
+            fh.write(f"https://wordpress.org/news/2026/09/article-{i}\n")
 
-    with open(disc_file, "r", encoding="utf-8") as f:
-        urls = [line.strip() for line in f if line.strip()]
+    with open(disc_file, encoding="UTF-8") as fh:
+        urls = [line.strip() for line in fh if line.strip()]
 
     target_subset = urls[:3]
     assert len(target_subset) == 3

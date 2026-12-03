@@ -13,13 +13,14 @@ Tests run offline using local HTML fixture slices and mock structures:
 9. order mismatch detected separately from set mismatch.
 """
 
-import inspect
 import os
-import pytest
 import sys
+import inspect
+
+import pytest
+from research.real_world.wordpress.run_discovery_validation import evaluate_discovery
 
 from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
-from research.real_world.wordpress.run_discovery_validation import evaluate_discovery
 
 
 SAMPLE_ARCHIVE_HTML = """

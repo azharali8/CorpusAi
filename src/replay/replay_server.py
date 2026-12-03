@@ -21,20 +21,20 @@ import zipfile
 import threading
 import http.server
 import socketserver
-from dataclasses import dataclass, field
 from pathlib import Path
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urljoin, urlparse, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 from warcio.archiveiterator import ArchiveIterator
 
-from src.utils.crypto import sha256_bytes
 from src.utils.browser import (
     compare_screenshots,
     find_portable_browser,
     get_browser_isolation_flags,
 )
+from src.utils.crypto import sha256_bytes
 
 logger = logging.getLogger("corpusai.replay_server")
 
