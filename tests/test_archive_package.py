@@ -14,13 +14,13 @@ Tests cover:
 10. Deposit metadata validation and inclusion when provided.
 """
 
-import json
 import os
-from pathlib import Path
-import pytest
+import json
 import shutil
+from pathlib import Path
 
-from src.archive.archive_catalog import ArchiveCatalog
+import pytest
+
 from src.archive.archive_package import (
     ArchivePackager,
     PackageVerifier,
@@ -31,6 +31,7 @@ from src.archive.archive_package import (
     CHECKSUMS_FILENAME,
     DEPOSIT_METADATA_FILENAME,
 )
+from src.archive.archive_catalog import ArchiveCatalog
 from src.archive.deposit_metadata import Creator, DepositMetadata
 
 
@@ -53,7 +54,7 @@ def sample_run_files(tmp_path):
     shot1.write_bytes(b"\x89PNG\r\n\x1a\nFake PNG Data")
 
     extra_doc = src_dir / "run_summary.json"
-    extra_doc.write_text(json.dumps({"reused": 10, "new": 2}), encoding="utf-8")
+    extra_doc.write_text(json.dumps({"reused": 10, "new": 2}), encoding="UTF-8")
 
     return {
         "html_warc": str(html_warc),
@@ -105,8 +106,8 @@ def test_package_run_success_and_directory_layout(tmp_path, sample_run_files):
     assert os.path.exists(os.path.join(run_dir, CHECKSUMS_FILENAME))
 
     # Read manifest and verify relative paths and metadata
-    with open(os.path.join(run_dir, MANIFEST_FILENAME), "r", encoding="utf-8") as f:
-        manifest = json.load(f)
+    with open(os.path.join(run_dir, MANIFEST_FILENAME), "r", encoding="UTF-8") as fh:
+        manifest = json.load(fh)
     assert manifest["run_id"] == run_id
     assert manifest["portal_id"] == portal_id
     assert manifest["status"] == "COMPLETED"
@@ -114,8 +115,8 @@ def test_package_run_success_and_directory_layout(tmp_path, sample_run_files):
     assert manifest["inventory"]["replay_wacz"] == "replay/archive.wacz"
 
     # Verify environment metadata
-    with open(os.path.join(run_dir, ENVIRONMENT_FILENAME), "r", encoding="utf-8") as f:
-        env_meta = json.load(f)
+    with open(os.path.join(run_dir, ENVIRONMENT_FILENAME), "r", encoding="UTF-8") as fh:
+        env_meta = json.load(fh)
     assert "python_version" in env_meta
     assert "platform_system" in env_meta
     assert "crawler_name" in env_meta
@@ -159,8 +160,8 @@ def test_verification_detects_corrupted_file(tmp_path, sample_run_files):
 
     # Tamper with the packaged WARC file
     tampered_file = os.path.join(run_dir, "content", "content_html.warc.gz")
-    with open(tampered_file, "ab") as f:
-        f.write(b"CORRUPTED EXTRA BYTES")
+    with open(tampered_file, "ab") as fh:
+        fh.write(b"CORRUPTED EXTRA BYTES")
 
     verify_after = PackageVerifier.verify_package(run_dir)
     assert verify_after.is_valid is False
@@ -206,8 +207,8 @@ def test_verification_detects_unexpected_file(tmp_path, sample_run_files):
 
     # Inject unexpected file
     rogue_path = os.path.join(run_dir, "content", "untracked_secret.txt")
-    with open(rogue_path, "w", encoding="utf-8") as f:
-        f.write("unexpected payload")
+    with open(rogue_path, "w", encoding="UTF-8") as fh:
+        fh.write("unexpected payload")
 
     verify_after = PackageVerifier.verify_package(run_dir)
     assert verify_after.is_valid is False
@@ -482,8 +483,8 @@ def test_controlled_crawl_to_archival_package_integration(tmp_path):
         assert len(warc_records) >= 2
 
         # Read manifest and verify provenance linkage
-        with open(os.path.join(run1_dir, MANIFEST_FILENAME), "r", encoding="utf-8") as f:
-            manifest1 = json.load(f)
+        with open(os.path.join(run1_dir, MANIFEST_FILENAME), "r", encoding="UTF-8") as fh:
+            manifest1 = json.load(fh)
         assert manifest1["run_id"] == run1_id
         assert manifest1["status"] == run1.convergence_status
         assert manifest1["inventory"]["content_html_warc"] == "content/content_html.warc.gz"
@@ -585,7 +586,7 @@ def test_package_run_with_qa_files_and_checksum_forward_slash(tmp_path, sample_r
     packager = ArchivePackager(str(archives_root))
 
     qa_doc = tmp_path / "qa_summary.json"
-    qa_doc.write_text(json.dumps({"qa_check": "passed"}), encoding="utf-8")
+    qa_doc.write_text(json.dumps({"qa_check": "passed"}), encoding="UTF-8")
 
     run_dir, result = packager.package_run(
         portal_id="qa-portal",
@@ -603,8 +604,8 @@ def test_package_run_with_qa_files_and_checksum_forward_slash(tmp_path, sample_r
     # Verify checksums.sha256 keys use forward slashes strictly
     checksums_path = os.path.join(run_dir, CHECKSUMS_FILENAME)
     assert os.path.exists(checksums_path)
-    with open(checksums_path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+    with open(checksums_path, encoding="UTF-8") as fh:
+        lines = fh.readlines()
 
     assert any("qa/qa_summary.json" in line for line in lines)
     for line in lines:
@@ -639,7 +640,7 @@ def test_package_verifier_rejects_escaping_checksum_entries(tmp_path, sample_run
 
     # 2. Place an outside sentinel file
     sentinel = tmp_path / "outside_sentinel.txt"
-    sentinel.write_text("SENSITIVE_OUTSIDE_DATA", encoding="utf-8")
+    sentinel.write_text("SENSITIVE_OUTSIDE_DATA", encoding="UTF-8")
 
     # 3. Track calls to compute_file_sha256 to ensure outside files are NEVER hashed
     hashed_paths = []
@@ -654,11 +655,11 @@ def test_package_verifier_rejects_escaping_checksum_entries(tmp_path, sample_run
 
     # 4. Append malicious escaping entries to checksums.sha256
     checksums_path = Path(run_dir) / CHECKSUMS_FILENAME
-    with open(checksums_path, "a", encoding="utf-8") as f:
-        f.write("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ../outside_sentinel.txt\n")
-        f.write("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  content/../../outside_sentinel.txt\n")
-        f.write("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  C:\\Windows\\win.ini\n")
-        f.write("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  \\\\server\\share\\file.txt\n")
+    with open(checksums_path, "a", encoding="UTF-8") as fh:
+        fh.write("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ../outside_sentinel.txt\n")
+        fh.write("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  content/../../outside_sentinel.txt\n")
+        fh.write("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  C:\\Windows\\win.ini\n")
+        fh.write("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  \\\\server\\share\\file.txt\n")
 
     # 5. Run PackageVerifier
     v_result = PackageVerifier.verify_package(run_dir)
@@ -687,7 +688,7 @@ def test_package_run_rejects_escaping_screenshot_destinations(tmp_path, sample_r
 
     # Outside sentinel file
     sentinel = tmp_path / "outside_sentinel_shot.txt"
-    sentinel.write_text("SENSITIVE_SHOT_DATA", encoding="utf-8")
+    sentinel.write_text("SENSITIVE_SHOT_DATA", encoding="UTF-8")
 
     copied_destinations = []
     orig_copy = shutil.copy2
@@ -719,7 +720,7 @@ def test_package_run_rejects_escaping_screenshot_destinations(tmp_path, sample_r
             )
 
     # Sentinel file was never overwritten
-    assert sentinel.read_text(encoding="utf-8") == "SENSITIVE_SHOT_DATA"
+    assert sentinel.read_text(encoding="UTF-8") == "SENSITIVE_SHOT_DATA"
     assert str(sentinel.resolve()) not in copied_destinations
 
 
@@ -730,10 +731,10 @@ def test_package_run_rejects_escaping_qa_destinations(tmp_path, sample_run_files
     packager = ArchivePackager(str(archives_root))
 
     sentinel = tmp_path / "outside_sentinel_qa.txt"
-    sentinel.write_text("SENSITIVE_QA_DATA", encoding="utf-8")
+    sentinel.write_text("SENSITIVE_QA_DATA", encoding="UTF-8")
 
     qa_src = tmp_path / "valid_qa.json"
-    qa_src.write_text('{"qa": "test"}', encoding="utf-8")
+    qa_src.write_text('{"qa": "test"}', encoding="UTF-8")
 
     copied_destinations = []
     orig_copy = shutil.copy2
@@ -764,7 +765,7 @@ def test_package_run_rejects_escaping_qa_destinations(tmp_path, sample_run_files
                 qa_files={key: str(qa_src)},
             )
 
-    assert sentinel.read_text(encoding="utf-8") == "SENSITIVE_QA_DATA"
+    assert sentinel.read_text(encoding="UTF-8") == "SENSITIVE_QA_DATA"
     assert str(sentinel.resolve()) not in copied_destinations
 
 
@@ -775,7 +776,7 @@ def test_package_run_rejects_escaping_extra_artifacts_destinations(tmp_path, sam
     packager = ArchivePackager(str(archives_root))
 
     sentinel = tmp_path / "outside_sentinel_extra.txt"
-    sentinel.write_text("SENSITIVE_EXTRA_DATA", encoding="utf-8")
+    sentinel.write_text("SENSITIVE_EXTRA_DATA", encoding="UTF-8")
 
     copied_destinations = []
     orig_copy = shutil.copy2
@@ -806,7 +807,7 @@ def test_package_run_rejects_escaping_extra_artifacts_destinations(tmp_path, sam
                 extra_artifacts={key: sample_run_files["extra_doc"]},
             )
 
-    assert sentinel.read_text(encoding="utf-8") == "SENSITIVE_EXTRA_DATA"
+    assert sentinel.read_text(encoding="UTF-8") == "SENSITIVE_EXTRA_DATA"
     assert str(sentinel.resolve()) not in copied_destinations
 
 
@@ -831,8 +832,8 @@ def test_package_run_supports_valid_nested_extra_artifacts(tmp_path, sample_run_
 
     # Checksum manifest inspection
     checksums_path = os.path.join(run_dir, CHECKSUMS_FILENAME)
-    with open(checksums_path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
+    with open(checksums_path, encoding="UTF-8") as fh:
+        lines = fh.readlines()
 
     assert any(nested_key in line for line in lines)
     for line in lines:
@@ -853,7 +854,7 @@ def test_package_run_screenshot_and_qa_reject_nested_filenames(tmp_path, sample_
 
     # 1. Simple screenshot and QA filenames succeed
     qa_doc = tmp_path / "valid_simple_qa.json"
-    qa_doc.write_text("{}", encoding="utf-8")
+    qa_doc.write_text("{}", encoding="UTF-8")
 
     run_dir, result = packager.package_run(
         portal_id="simple-portal",

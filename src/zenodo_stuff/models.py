@@ -197,7 +197,7 @@ class DepositReceipt:
     package_fingerprint: str
     repository_target: str
     environment: str
-    status: str  # Accepts str or DepositStatus; stored as DepositStatus.
+    status: DepositStatus  # Accepts str or DepositStatus; coerced to DepositStatus in __post_init__.
     created_at: str
     updated_at: str
     remote_record_id: Optional[str] = None

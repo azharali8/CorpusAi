@@ -22,36 +22,35 @@ Usage:
 The --mock flag substitutes MockRuleGenerator for offline testing.
 """
 
-import argparse
-import json
 import os
+import sys
+import json
+import time
+import argparse
 import platform
 import subprocess
-import sys
-import time
-
-# Ensure project root is on PYTHONPATH
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import yaml
 
-from src.extractor import DeterministicExtractor
-from src.html_preprocessor import preprocess_html
-from src.rule_generator import (
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+from src.replay.warc_utils import (
+    calculate_warc_sha256,
+    extract_html_samples,
+    split_warc_records,
+    validate_warc_input,
+)
+from src.extraction.rule_generator import (
     MockRuleGenerator,
     OllamaRuleGenerator,
     SchemaValidationError,
     GenerationError,
     validate_rule_proposal,
 )
-from src.selector_validator import SelectorValidator
-from src.warc_utils import (
-    calculate_warc_sha256,
-    extract_html_samples,
-    split_warc_records,
-    validate_warc_input,
-)
-from src.webarticlecurator_adapter import WebArticleCuratorAdapter
+from src.extraction.extractor import DeterministicExtractor
+from src.extraction.html_preprocessor import preprocess_html
+from src.extraction.selector_validator import SelectorValidator
+from src.replay.webarticlecurator_adapter import WebArticleCuratorAdapter
 
 
 # ---------------------------------------------------------------------------
@@ -90,8 +89,8 @@ def _get_corpusai_version() -> str:
     """Return version from pyproject.toml."""
     try:
         toml_path = os.path.join(os.path.dirname(__file__), "..", "pyproject.toml")
-        with open(toml_path, "r", encoding="utf-8") as f:
-            for line in f:
+        with open(toml_path, encoding="UTF-8") as fh:
+            for line in fh:
                 if line.strip().startswith("version"):
                     return line.split("=", 1)[1].strip().strip('"').strip("'")
     except Exception:
@@ -219,8 +218,8 @@ def run_warc_experiment(warc_path: str, use_mock: bool = False):
     raw_response = getattr(generator, "last_raw_response", None)
     raw_response_path = os.path.join(results_dir, "warc_llm_raw_response.txt")
     if raw_response is not None:
-        with open(raw_response_path, "w", encoding="utf-8") as f:
-            f.write(raw_response)
+        with open(raw_response_path, "w", encoding="UTF-8") as fh:
+            fh.write(raw_response)
         print(f"  Raw model response saved to: results/warc_llm_raw_response.txt")
 
     if generation_failed or candidate_rules is None:
@@ -292,8 +291,8 @@ def run_warc_experiment(warc_path: str, use_mock: bool = False):
     )
     ground_truth = {}
     if os.path.exists(gt_path):
-        with open(gt_path, "r", encoding="utf-8") as f:
-            gt_data = yaml.safe_load(f)
+        with open(gt_path, encoding="UTF-8") as fh:
+            gt_data = yaml.safe_load(fh)
             # WARC fixture uses page06 which maps to page06_changed.html in ground truth
             ground_truth = gt_data.get("pages", {}).get("page06_changed.html", {})
 
@@ -411,8 +410,8 @@ def _save_manifest(
     }
 
     manifest_path = os.path.join(results_dir, "warc_experiment_manifest.json")
-    with open(manifest_path, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
+    with open(manifest_path, "w", encoding="UTF-8") as fh:
+        json.dump(manifest, fh, indent=2)
 
     print(f"\n[Step 9] Manifest saved to: results/warc_experiment_manifest.json")
 

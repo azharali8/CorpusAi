@@ -9,13 +9,14 @@ Offline unit tests for Phase 6A:
 - CI workflow file validation ensuring no live network scripts are invoked
 """
 
-import json
 import os
-import pytest
-import yaml
+import json
 
-from src.archive.archive_run import ArchiveRun, compute_config_hash, generate_run_id
+import yaml
+import pytest
+
 from src.archive.deposit_metadata import Creator, DepositMetadata
+from src.archive.archive_run import ArchiveRun, compute_config_hash, generate_run_id
 from src.replay.replay_validation import ReplayValidator, compute_file_sha256, generate_sha256_manifest
 
 
@@ -74,7 +75,7 @@ def test_archive_run_serialization_and_file_io(tmp_path):
 # ---------------------------------------------------------------------------
 def test_replay_validator_integrity_check(tmp_path):
     f1 = tmp_path / "content.html"
-    f1.write_text("<html>Article text</html>", encoding="utf-8")
+    f1.write_text("<html>Article text</html>", encoding="UTF-8")
     hash1 = compute_file_sha256(str(f1))
 
     manifest_data = {
@@ -100,7 +101,7 @@ def test_replay_validator_integrity_check(tmp_path):
 # ---------------------------------------------------------------------------
 def test_replay_validator_detects_errors(tmp_path):
     f1 = tmp_path / "valid.txt"
-    f1.write_text("valid content", encoding="utf-8")
+    f1.write_text("valid content", encoding="UTF-8")
 
     manifest_data = {
         "article_url": "https://example.com/article",
@@ -157,8 +158,8 @@ def test_manual_replay_status_barrier(tmp_path):
 def test_generate_sha256_manifest(tmp_path):
     f1 = tmp_path / "a.json"
     f2 = tmp_path / "b.txt"
-    f1.write_text('{"a": 1}', encoding="utf-8")
-    f2.write_text("hello", encoding="utf-8")
+    f1.write_text('{"a": 1}', encoding="UTF-8")
+    f2.write_text("hello", encoding="UTF-8")
 
     manifest_str = generate_sha256_manifest({"a.json": "a.json", "b.txt": "b.txt"}, base_dir=str(tmp_path))
     lines = manifest_str.strip().split("\n")
@@ -225,8 +226,8 @@ def test_ci_workflow_offline_integrity():
     workflow_path = ".github/workflows/tests.yml"
     assert os.path.exists(workflow_path), "CI workflow file .github/workflows/tests.yml missing."
 
-    with open(workflow_path, "r", encoding="utf-8") as f:
-        content = f.read()
+    with open(workflow_path, encoding="UTF-8") as fh:
+        content = fh.read()
 
     # Verify standard workflow structure and that live scripts are NOT invoked
     assert "pytest" in content

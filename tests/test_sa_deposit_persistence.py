@@ -16,16 +16,10 @@ Covers:
 
 import json
 from pathlib import Path
+
 import pytest
 from sqlalchemy import select
 
-from src.storage.sqlite_backend import CorpusAIStateDatabase
-from src.storage.sa_models import Base, DepositArtifactORM, DepositRecordORM
-from src.storage.sa_deposit_adapter import (
-    SADepositPersistenceAdapter,
-    create_sa_deposit_engine,
-)
-from src.storage.migration_tool import StateMigrationTool
 from src.zenodo_stuff.models import (
     DepositReceipt,
     DepositStatus,
@@ -35,7 +29,14 @@ from src.zenodo_stuff.models import (
     STATUS_UPLOADED,
     STATUS_VERIFIED,
 )
+from src.storage.sa_deposit_adapter import (
+    SADepositPersistenceAdapter,
+    create_sa_deposit_engine,
+)
 from src.zenodo_stuff.registry import DepositRegistry
+from src.storage.migration_tool import StateMigrationTool
+from src.storage.sqlite_backend import CorpusAIStateDatabase
+from src.storage.sa_models import Base, DepositArtifactORM, DepositRecordORM
 
 
 # ---------------------------------------------------------------------------
@@ -530,11 +531,11 @@ class TestLegacyJsonMigration:
         incoming_receipt.last_error_category = "NETWORK_FAILURE"
 
         json_file = tmp_path / "conflict_registry.json"
-        with open(json_file, "w", encoding="utf-8") as f:
+        with open(json_file, "w", encoding="UTF-8") as fh:
             json.dump({
                 "schema_version": "1",
                 "receipts": {f"p_test:{incoming_receipt.run_id}": incoming_receipt.to_dict()}
-            }, f)
+            }, fh)
 
         report = tool.import_deposit_registry_json(json_file, portal_id="p_test", return_report=True)
         assert report["duplicates"] == 0
@@ -600,7 +601,7 @@ class TestStage9PersistenceIntegrity:
         json_file = tmp_path / "updated_at_conflict.json"
         json_file.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": incoming.to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
 
         report = tool.import_deposit_registry_json(json_file, portal_id="p_test", return_report=True)
@@ -624,7 +625,7 @@ class TestStage9PersistenceIntegrity:
         json_file = tmp_path / "env_url_conflict.json"
         json_file.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": incoming.to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
 
         report = tool.import_deposit_registry_json(json_file, portal_id="p_test", return_report=True)
@@ -647,7 +648,7 @@ class TestStage9PersistenceIntegrity:
         json_file = tmp_path / "artifact_md5_conflict.json"
         json_file.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": incoming.to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
 
         report = tool.import_deposit_registry_json(json_file, portal_id="p_test", return_report=True)
@@ -802,7 +803,7 @@ class TestMigrationMarkerAndIdempotency:
         json_path = tmp_path / "deposit_registry.json"
         json_path.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": _sample_receipt().to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
         tool = StateMigrationTool(test_db)
         report = tool.import_deposit_registry_json(json_path, portal_id="p_test", return_report=True)
@@ -822,7 +823,7 @@ class TestMigrationMarkerAndIdempotency:
         json_path = tmp_path / "deposit_registry.json"
         json_path.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": _sample_receipt().to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
         tool = StateMigrationTool(test_db)
         r1 = tool.import_deposit_registry_json(json_path, portal_id="p_test", backup_source=False, return_report=True)
@@ -839,7 +840,7 @@ class TestMigrationMarkerAndIdempotency:
         rec = _sample_receipt()
         json_path.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": rec.to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
         tool = StateMigrationTool(test_db)
         tool.import_deposit_registry_json(json_path, portal_id="p_test", backup_source=False, return_report=True)
@@ -848,7 +849,7 @@ class TestMigrationMarkerAndIdempotency:
         rec.doi = "10.5072/zenodo.changed"
         json_path.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": rec.to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
         r2 = tool.import_deposit_registry_json(json_path, portal_id="p_test", backup_source=False, return_report=True)
         assert r2["source_changed"] is True
@@ -881,7 +882,7 @@ class TestMigrationMarkerAndIdempotency:
         json_path = tmp_path / "deposit_registry.json"
         json_path.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": _sample_receipt().to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
         tool = StateMigrationTool(test_db)
         from unittest import mock
@@ -902,7 +903,7 @@ class TestMigrationMarkerAndIdempotency:
         json_path = tmp_path / "deposit_registry.json"
         json_path.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": _sample_receipt().to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
         tool = StateMigrationTool(test_db)
         report = tool.import_deposit_registry_json(
@@ -922,7 +923,7 @@ class TestMigrationMarkerAndIdempotency:
         json_path = tmp_path / "deposit_registry.json"
         json_path.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": _sample_receipt().to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
         tool = StateMigrationTool(test_db)
         tool.import_deposit_registry_json(json_path, portal_id="p_test", backup_source=False, return_report=True)
@@ -953,9 +954,23 @@ class TestMigrationMarkerAndIdempotency:
         json_path = tmp_path / "deposit_registry.json"
         json_path.write_text(
             json.dumps({"schema_version": "1", "receipts": {"p_test:run_100": _sample_receipt().to_dict()}}),
-            encoding="utf-8",
+            encoding="UTF-8",
         )
         tool = StateMigrationTool(test_db)
         report = tool.import_deposit_registry_json(json_path, portal_id="p_test", backup_source=False, return_report=True)
         assert report["imported"] == 1
         assert report["reconciled"] is True
+
+
+def test_sql_persistence_adapter_is_abstract_and_implemented():
+    """Verify SQLPersistenceAdapter cannot be instantiated directly and SADepositPersistenceAdapter implements it."""
+    from src.storage.sql_persistence import SQLPersistenceAdapter
+
+    with pytest.raises(TypeError):
+        SQLPersistenceAdapter()
+
+    adapter = SADepositPersistenceAdapter(":memory:")
+    try:
+        assert isinstance(adapter, SQLPersistenceAdapter)
+    finally:
+        adapter.close()

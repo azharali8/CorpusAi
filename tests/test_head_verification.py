@@ -22,6 +22,9 @@ Verifies all 17 required test criteria:
 """
 
 import pytest
+from research.crawling.experiments.portal_simulator import UnstablePortalSimulator
+from research.crawling.experiments.run_head_verification_experiment import execute_head_verified_crawl
+
 from src.crawling_logic.archive_visit_policy import (
     ArchiveVisitPolicy,
     ArticleLedger,
@@ -29,8 +32,6 @@ from src.crawling_logic.archive_visit_policy import (
     create_policy,
     normalize_article_url,
 )
-from research.crawling.experiments.portal_simulator import UnstablePortalSimulator
-from research.crawling.experiments.run_head_verification_experiment import execute_head_verified_crawl
 
 
 # 1. Crawl cannot converge before head verification

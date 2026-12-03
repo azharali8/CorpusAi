@@ -6,18 +6,14 @@ No network access required.
 """
 
 import os
+
 import pytest
 
 WARC_FIXTURE = os.path.join(
     os.path.dirname(__file__), "..", "data", "warc", "synthetic_portal.warc"
 )
 WARC_FIXTURE = os.path.normpath(WARC_FIXTURE)
-
-# Known SHA-256 of the fixture file (generated deterministically by
-# tests/fixtures/generate_warc_fixtures.py from tracked source HTML files)
 KNOWN_SHA256 = "0e33f0cccaa1c4935a0ed0b6516610d7957e8e136b2d564f7ebe80c08b7f5f7b"
-
-# Expected HTML URLs inside the fixture
 EXPECTED_HTML_URLS = [
     "https://example.org/articles/page01",
     "https://example.org/articles/page02",
@@ -26,11 +22,6 @@ EXPECTED_HTML_URLS = [
     "https://example.org/articles/page05",
     "https://example.org/articles/page06",
 ]
-
-
-# ---------------------------------------------------------------------------
-# Imports under test
-# ---------------------------------------------------------------------------
 
 from src.replay.warc_utils import (
     calculate_warc_sha256,

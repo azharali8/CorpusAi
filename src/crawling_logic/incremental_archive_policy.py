@@ -14,13 +14,13 @@ import datetime
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from src.archive.incremental_run import IncrementalRun
-from src.archive.run_comparison import IncrementalDiff, RunComparisonEngine
-from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
 from src.crawling_logic.archive_visit_policy import (
     compute_page_fingerprints,
     normalize_article_url,
 )
+from src.archive.incremental_run import IncrementalRun
+from src.archive.run_comparison import IncrementalDiff, RunComparisonEngine
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
 
 
 @dataclass

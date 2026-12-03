@@ -3,16 +3,16 @@ Simulation runner and evaluation harness comparing Naive, Precision, and Robust 
 across all 5 unstable pagination scenarios. Outputs results/pagination_stability_experiment.json.
 """
 
-import json
 import os
 import sys
+import json
 from typing import Any, Dict, List, Set
 
-# Add project root to sys.path
+from research.crawling.experiments.portal_simulator import UnstablePortalSimulator
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
 from src.crawling_logic.archive_visit_policy import ArchiveVisitPolicy, create_policy
-from research.crawling.experiments.portal_simulator import UnstablePortalSimulator
 
 
 def execute_crawl(
@@ -140,8 +140,8 @@ def run_full_stability_benchmark() -> List[Dict[str, Any]]:
     os.makedirs(results_dir, exist_ok=True)
     out_file = os.path.join(results_dir, "pagination_stability_experiment.json")
 
-    with open(out_file, "w", encoding="utf-8") as f:
-        json.dump(all_results, f, indent=2)
+    with open(out_file, "w", encoding="UTF-8") as fh:
+        json.dump(all_results, fh, indent=2)
 
     print(f"\nSaved structured experiment results to: {out_file}")
     return all_results

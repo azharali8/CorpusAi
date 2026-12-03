@@ -10,6 +10,7 @@ Verifies:
 """
 
 import os
+
 import pytest
 from warcio.archiveiterator import ArchiveIterator
 

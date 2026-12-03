@@ -2,16 +2,18 @@
 Unit and integration tests for Rule Repair and Mock Rule Generator (Phase 2).
 """
 
-import glob
 import os
+import glob
+
 import pytest
-from src.extraction.extractor import DeterministicExtractor
+
 from src.extraction.rule_generator import (
     MockRuleGenerator,
     SchemaValidationError,
     validate_rule_proposal,
 )
 from src.extraction.rule_repair import RuleRepairManager
+from src.extraction.extractor import DeterministicExtractor
 from src.extraction.selector_validator import SelectorValidator
 
 MODIFIED_HTML_DIR = os.path.join(
@@ -27,8 +29,8 @@ def modified_html_samples():
     html_files = sorted(glob.glob(os.path.join(MODIFIED_HTML_DIR, "*.html")))
     samples = []
     for fpath in html_files:
-        with open(fpath, "r", encoding="utf-8") as f:
-            samples.append(f.read())
+        with open(fpath, encoding="UTF-8") as fh:
+            samples.append(fh.read())
     return samples
 
 
@@ -37,8 +39,8 @@ def raw_html_samples():
     html_files = sorted(glob.glob(os.path.join(RAW_HTML_DIR, "*.html")))
     samples = []
     for fpath in html_files:
-        with open(fpath, "r", encoding="utf-8") as f:
-            samples.append(f.read())
+        with open(fpath, encoding="UTF-8") as fh:
+            samples.append(fh.read())
     return samples
 
 

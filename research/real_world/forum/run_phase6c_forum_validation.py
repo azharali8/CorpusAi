@@ -8,28 +8,29 @@ Validates:
 4. Incremental update validation with state reuse, diff computation, and catalog indexing.
 """
 
-import hashlib
-import json
 import os
 import sys
+import json
 import time
-from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urljoin, urlparse, urldefrag
+import hashlib
 import urllib.request
 import urllib.robotparser
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import urljoin, urlparse, urldefrag
+
 from bs4 import BeautifulSoup
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, PROJECT_ROOT)
 
+from src.archive.incremental_run import IncrementalRun
+from src.replay.replay_validation import generate_sha256_manifest
+from src.extraction.article_inspector import extract_article_metadata
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
+from src.archive.run_comparison import RunComparisonEngine, IncrementalDiff
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
 from src.crawling_logic.archive_visit_policy import compute_page_fingerprints, normalize_article_url
-from src.article_inspector import extract_article_metadata
-from src.portal_state import ArticleState, ArchivePageState, PortalState
-from src.incremental_run import IncrementalRun
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.run_comparison import RunComparisonEngine, IncrementalDiff
-from src.replay_validation import generate_sha256_manifest
 
 TARGET_FORUM_URL = "https://wordpress.org/support/forum/how-to-and-troubleshooting/"
 FORUM_ID = "wordpress-support-forum"
@@ -288,13 +289,13 @@ def run_phase6c_baseline():
         "completed_at": completed_time,
     }
     summary_file = os.path.join(BASELINE_DIR, "run_summary.json")
-    with open(summary_file, "w", encoding="utf-8") as f:
-        json.dump(summary_data, f, indent=2)
+    with open(summary_file, "w", encoding="UTF-8") as fh:
+        json.dump(summary_data, fh, indent=2)
 
     # 6. Request log
     req_log_file = os.path.join(BASELINE_DIR, "request_log.json")
-    with open(req_log_file, "w", encoding="utf-8") as f:
-        json.dump(request_log, f, indent=2)
+    with open(req_log_file, "w", encoding="UTF-8") as fh:
+        json.dump(request_log, fh, indent=2)
 
     # 7. Report
     report_md = f"""# Phase 6C Multi-Level Forum Baseline Report
@@ -339,8 +340,8 @@ def run_phase6c_baseline():
 """
 
     report_file = os.path.join(BASELINE_DIR, "forum_report.md")
-    with open(report_file, "w", encoding="utf-8") as f:
-        f.write(report_md)
+    with open(report_file, "w", encoding="UTF-8") as fh:
+        fh.write(report_md)
 
     # 8. Catalog
     catalog = ArchiveCatalog.load_or_create(CATALOG_PATH, portal_id=FORUM_ID)
@@ -370,8 +371,8 @@ def run_phase6c_baseline():
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=BASELINE_DIR)
     checksums_file = os.path.join(BASELINE_DIR, "checksums.sha256")
-    with open(checksums_file, "w", encoding="utf-8") as f:
-        f.write(checksums_manifest_str)
+    with open(checksums_file, "w", encoding="UTF-8") as fh:
+        fh.write(checksums_manifest_str)
 
     print(f"\nStep 1 Baseline Finished: {run_id} ({len(request_log)} requests)")
     return run_id
@@ -508,8 +509,8 @@ def run_phase6c_incremental(baseline_run_id: str):
     # 4. Diff
     diff = RunComparisonEngine.compare_states(baseline_state, portal_state)
     diff_file = os.path.join(INCREMENTAL_DIR, "diff.json")
-    with open(diff_file, "w", encoding="utf-8") as f:
-        json.dump(diff.to_dict(), f, indent=2)
+    with open(diff_file, "w", encoding="UTF-8") as fh:
+        json.dump(diff.to_dict(), fh, indent=2)
 
     completed_time = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
@@ -567,13 +568,13 @@ def run_phase6c_incremental(baseline_run_id: str):
         "completed_at": completed_time,
     }
     summary_file = os.path.join(INCREMENTAL_DIR, "run_summary.json")
-    with open(summary_file, "w", encoding="utf-8") as f:
-        json.dump(summary_data, f, indent=2)
+    with open(summary_file, "w", encoding="UTF-8") as fh:
+        json.dump(summary_data, fh, indent=2)
 
     # 7. Request log
     req_log_file = os.path.join(INCREMENTAL_DIR, "request_log.json")
-    with open(req_log_file, "w", encoding="utf-8") as f:
-        json.dump(request_log, f, indent=2)
+    with open(req_log_file, "w", encoding="UTF-8") as fh:
+        json.dump(request_log, fh, indent=2)
 
     # 8. Report
     report_md = f"""# Phase 6C Multi-Level Forum Incremental Crawl Report
@@ -624,8 +625,8 @@ def run_phase6c_incremental(baseline_run_id: str):
 """
 
     report_file = os.path.join(INCREMENTAL_DIR, "forum_report.md")
-    with open(report_file, "w", encoding="utf-8") as f:
-        f.write(report_md)
+    with open(report_file, "w", encoding="UTF-8") as fh:
+        fh.write(report_md)
 
     # 9. Catalog
     catalog = ArchiveCatalog.load_or_create(CATALOG_PATH, portal_id=FORUM_ID)
@@ -656,8 +657,8 @@ def run_phase6c_incremental(baseline_run_id: str):
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=INCREMENTAL_DIR)
     checksums_file = os.path.join(INCREMENTAL_DIR, "checksums.sha256")
-    with open(checksums_file, "w", encoding="utf-8") as f:
-        f.write(checksums_manifest_str)
+    with open(checksums_file, "w", encoding="UTF-8") as fh:
+        fh.write(checksums_manifest_str)
 
     print(f"\nStep 2 Incremental Finished: {run_id} ({len(request_log)} requests)")
     return run_id

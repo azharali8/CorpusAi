@@ -28,14 +28,14 @@ if PROJECT_ROOT not in sys.path:
 
 import requests
 
-from src.article_inspector import (
+from src.extraction.article_inspector import (
     classify_json_payload,
     extract_article_metadata,
     extract_referenced_assets,
     inspect_lazy_loading,
 )
-from src.content_url_registry import ContentURLEntry, ContentURLRegistry
-from src.warc_utils import calculate_warc_sha256, create_warc_response_file
+from src.archive.content_url_registry import ContentURLEntry, ContentURLRegistry
+from src.replay.warc_utils import calculate_warc_sha256, create_warc_response_file
 
 USER_AGENT = "CorpusAI-Research-Bot/1.0 (+https://github.com/elte-dh/CorpusAI; Academic Research Crawl; contact: research@corpusai.local)"
 SOURCE_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
@@ -56,8 +56,8 @@ def run_phase_5b(
     if not os.path.exists(discovered_urls_path):
         raise FileNotFoundError(f"Discovered URLs file not found: {discovered_urls_path}")
 
-    with open(discovered_urls_path, "r", encoding="utf-8") as f:
-        discovered_urls = [line.strip() for line in f if line.strip()]
+    with open(discovered_urls_path, encoding="UTF-8") as fh:
+        discovered_urls = [line.strip() for line in fh if line.strip()]
 
     target_urls = discovered_urls[:max_articles]
     if len(target_urls) < max_articles:
@@ -284,8 +284,8 @@ def run_phase_5b(
 
     # Save Asset Inventory
     asset_inventory_path = os.path.join(output_dir, "asset_inventory.json")
-    with open(asset_inventory_path, "w", encoding="utf-8") as f:
-        json.dump(all_discovered_assets, f, indent=2, ensure_ascii=False)
+    with open(asset_inventory_path, "w", encoding="UTF-8") as fh:
+        json.dump(all_discovered_assets, fh, indent=2, ensure_ascii=False)
 
     # Save Capture Manifest
     manifest = {
@@ -322,8 +322,8 @@ def run_phase_5b(
     }
 
     manifest_path = os.path.join(output_dir, "capture_manifest.json")
-    with open(manifest_path, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2, ensure_ascii=False)
+    with open(manifest_path, "w", encoding="UTF-8") as fh:
+        json.dump(manifest, fh, indent=2, ensure_ascii=False)
 
     # Generate Manual Review Checklist
     generate_checklist(checklist_path, article_summaries)
@@ -389,8 +389,8 @@ def generate_checklist(file_path: str, summaries: List[Dict[str, Any]]) -> None:
             "",
         ])
 
-    with open(file_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    with open(file_path, "w", encoding="UTF-8") as fh:
+        fh.write("\n".join(lines))
 
 
 if __name__ == "__main__":

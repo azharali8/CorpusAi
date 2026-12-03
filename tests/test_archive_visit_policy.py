@@ -20,6 +20,9 @@ Verifies all 15 required test criteria:
 """
 
 import pytest
+from research.crawling.experiments.run_stability_experiment import execute_crawl
+from research.crawling.experiments.portal_simulator import UnstablePortalSimulator
+
 from src.crawling_logic.archive_visit_policy import (
     ArchiveVisitPolicy,
     ArticleLedger,
@@ -27,8 +30,6 @@ from src.crawling_logic.archive_visit_policy import (
     create_policy,
     normalize_article_url,
 )
-from research.crawling.experiments.portal_simulator import UnstablePortalSimulator
-from research.crawling.experiments.run_stability_experiment import execute_crawl
 
 
 # ---------------------------------------------------------------------------

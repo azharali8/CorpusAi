@@ -14,13 +14,13 @@ Covers:
 10. Process interruption / persistence failure handling.
 """
 
-from abc import ABC
 import itertools
+from abc import ABC
 from pathlib import Path
 from typing import Any, Dict, Optional
+
 import pytest
 
-from src.archive.deposit_metadata import Creator, DepositMetadata
 from src.zenodo_stuff.models import (
     DepositReceipt,
     DepositStatus,
@@ -39,6 +39,7 @@ from src.zenodo_stuff.orchestrator import (
 )
 from src.zenodo_stuff.registry import DepositRegistry
 from src.zenodo_stuff.zenodo_deposit import ZenodoSandboxAdapter
+from src.archive.deposit_metadata import Creator, DepositMetadata
 
 
 # ---------------------------------------------------------------------------

@@ -15,28 +15,29 @@ CorpusAI Phase 6B.3: Natural Live Change Detection & Validation.
    - If head fingerprint unchanged: logs factually that no natural live change has occurred, avoids unnecessary requests, and terminates safely.
 """
 
-import hashlib
-import json
 import os
 import sys
+import json
 import time
-from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urljoin, urlparse
+import hashlib
 import urllib.request
 import urllib.robotparser
+from urllib.parse import urljoin, urlparse
+from typing import Any, Dict, List, Optional, Tuple
+
 from bs4 import BeautifulSoup
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, PROJECT_ROOT)
 
+from src.archive.incremental_run import IncrementalRun
+from src.replay.replay_validation import generate_sha256_manifest
+from src.extraction.article_inspector import extract_article_metadata
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
+from src.archive.run_comparison import RunComparisonEngine, IncrementalDiff
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
 from src.crawling_logic.archive_visit_policy import compute_page_fingerprints, normalize_article_url
-from src.article_inspector import extract_article_metadata
-from src.portal_state import ArticleState, ArchivePageState, PortalState
-from src.incremental_run import IncrementalRun
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.run_comparison import RunComparisonEngine, IncrementalDiff
-from src.replay_validation import generate_sha256_manifest
 
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
@@ -284,8 +285,8 @@ def run_phase6b_3():
         portal_state.save_to_json(os.path.join(OUTPUT_DIR, "portal_state.json"))
 
         diff = RunComparisonEngine.compare_states(baseline_state, portal_state)
-        with open(os.path.join(OUTPUT_DIR, "diff.json"), "w", encoding="utf-8") as f:
-            json.dump(diff.to_dict(), f, indent=2)
+        with open(os.path.join(OUTPUT_DIR, "diff.json"), "w", encoding="UTF-8") as fh:
+            json.dump(diff.to_dict(), fh, indent=2)
 
         return {
             "baseline_run_id": baseline_state.run_id,

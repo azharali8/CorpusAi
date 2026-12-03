@@ -6,6 +6,7 @@ Windows drive and UNC prefixes, null bytes, and external symlinks.
 """
 
 from pathlib import Path
+
 import pytest
 
 from src.utils.paths import resolve_contained_path
@@ -95,7 +96,7 @@ def test_symlink_pointing_outside_base_rejected(tmp_path):
     outside_dir = tmp_path / "outside_zone"
     outside_dir.mkdir()
     secret_file = outside_dir / "secret.txt"
-    secret_file.write_text("secret_content", encoding="utf-8")
+    secret_file.write_text("secret_content", encoding="UTF-8")
 
     inside_dir = tmp_path / "package_zone"
     inside_dir.mkdir()

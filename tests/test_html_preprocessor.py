@@ -3,6 +3,7 @@ Unit tests for HTML Preprocessor module.
 """
 
 import pytest
+
 from src.extraction.html_preprocessor import preprocess_html
 
 

@@ -5,21 +5,20 @@ Executes polite live fetch to https://wordpress.org/news/all-posts/ after verify
 saves raw archive snapshot and discovered URLs, and then loads manual ground truth for evaluation.
 """
 
-import hashlib
-import json
 import os
 import sys
+import json
 import time
+import hashlib
 import urllib.request
 import urllib.robotparser
-from typing import Any, Dict, List, Tuple
 from urllib.parse import urlparse
+from typing import Any, Dict, List, Tuple
 
-# Add project root to sys.path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
 
-from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
 from src.crawling_logic.archive_visit_policy import normalize_article_url
+from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
 
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
@@ -77,8 +76,8 @@ def evaluate_discovery(discovered_10: List[str], ground_truth_file: str) -> Dict
     if not os.path.isfile(ground_truth_file):
         raise FileNotFoundError(f"Ground truth file not found: {ground_truth_file}")
 
-    with open(ground_truth_file, "r", encoding="utf-8") as f:
-        manual_urls = [normalize_article_url(line.strip()) for line in f if line.strip() and not line.startswith("#")]
+    with open(ground_truth_file, encoding="UTF-8") as fh:
+        manual_urls = [normalize_article_url(line.strip()) for line in fh if line.strip() and not line.startswith("#")]
 
     disc_norm = [normalize_article_url(u) for u in discovered_10]
 
@@ -143,8 +142,8 @@ def run_experiment() -> Dict[str, Any]:
     html_bytes = html_content.encode("utf-8")
     sha256_hash = hashlib.sha256(html_bytes).hexdigest()
     snapshot_path = os.path.join(RESULTS_DIR, "archive_snapshot.html")
-    with open(snapshot_path, "w", encoding="utf-8") as f:
-        f.write(html_content)
+    with open(snapshot_path, "w", encoding="UTF-8") as fh:
+        fh.write(html_content)
     print(f"   Saved raw HTML snapshot to: {snapshot_path}")
     print(f"   Snapshot SHA-256: {sha256_hash}")
 
@@ -165,9 +164,9 @@ def run_experiment() -> Dict[str, Any]:
 
     # 5. Save discovered URLs and discovery metadata
     discovered_txt_path = os.path.join(RESULTS_DIR, "discovered_urls.txt")
-    with open(discovered_txt_path, "w", encoding="utf-8") as f:
+    with open(discovered_txt_path, "w", encoding="UTF-8") as fh:
         for u in first_10:
-            f.write(f"{u}\n")
+            fh.write(f"{u}\n")
     print(f"\n   Saved discovered URLs to: {discovered_txt_path}")
 
     discovery_meta_path = os.path.join(RESULTS_DIR, "discovery_result.json")
@@ -182,8 +181,8 @@ def run_experiment() -> Dict[str, Any]:
         "duplicates_removed": discovery_res["duplicates_removed"],
         "network_requests": 2, # 1 robots.txt + 1 archive HTML
     }
-    with open(discovery_meta_path, "w", encoding="utf-8") as f:
-        json.dump(discovery_meta, f, indent=2)
+    with open(discovery_meta_path, "w", encoding="UTF-8") as fh:
+        json.dump(discovery_meta, fh, indent=2)
     print(f"   Saved discovery metadata to: {discovery_meta_path}")
 
     # 6. ONLY AFTER DISCOVERY: Load manual ground truth for evaluation
@@ -191,8 +190,8 @@ def run_experiment() -> Dict[str, Any]:
     comp_res = evaluate_discovery(first_10, GROUND_TRUTH_FILE)
 
     comparison_path = os.path.join(RESULTS_DIR, "comparison.json")
-    with open(comparison_path, "w", encoding="utf-8") as f:
-        json.dump(comp_res, f, indent=2)
+    with open(comparison_path, "w", encoding="UTF-8") as fh:
+        json.dump(comp_res, fh, indent=2)
     print(f"   Saved comparison metrics to: {comparison_path}")
 
     print("\n" + "=" * 80)

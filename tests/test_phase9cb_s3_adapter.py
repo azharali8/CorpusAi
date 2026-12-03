@@ -4,12 +4,12 @@ Phase 9C-B offline tests: S3RemoteStorageBackend using mocked boto3.
 All tests use unittest.mock to patch boto3 and botocore.
 No real S3 connections are made.
 """
-import datetime
-import hashlib
 import io
-import json
 import os
 import sys
+import json
+import hashlib
+import datetime
 import tempfile
 import unittest
 from unittest.mock import MagicMock, patch, call
@@ -1331,3 +1331,14 @@ def test_s3_verify_remote_artifacts_streams_chunks_and_closes_body():
     with pytest.raises(OSError, match="Simulated stream failure"):
         backend_err.verify_remote_artifacts("p", "r2", {"err.bin": large_sha})
     assert body_err.closed is True
+
+
+def test_s3_artifact_key_centralized_posix_and_windows_paths():
+    """Verify _artifact_key normalizes Windows, POSIX, and leading-slash logical paths identically."""
+    backend = _make_backend(MagicMock())
+    assert (
+        backend._artifact_key("p", "r1", r"\content\sub\file.warc")
+        == backend._artifact_key("p", "r1", "/content/sub/file.warc")
+        == backend._artifact_key("p", "r1", "content/sub/file.warc")
+        == "test/packages/p/runs/r1/content/sub/file.warc"
+    )

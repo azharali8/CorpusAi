@@ -30,9 +30,9 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../..
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from src.archive_run import ArchiveRun, generate_run_id
-from src.deposit_metadata import Creator, DepositMetadata
-from src.replay_validation import ReplayValidator, compute_file_sha256, generate_sha256_manifest
+from src.archive.archive_run import ArchiveRun, generate_run_id
+from src.archive.deposit_metadata import Creator, DepositMetadata
+from src.replay.replay_validation import ReplayValidator, compute_file_sha256, generate_sha256_manifest
 
 TARGET_ARTICLE_URL = "https://wordpress.org/news/2026/09/owa-president/"
 BROWSERTRIX_IMAGE = "webrecorder/browsertrix-crawler"
@@ -104,8 +104,8 @@ def inspect_environment(output_dir: str) -> Dict[str, Any]:
     }
 
     env_file = os.path.join(output_dir, "environment.json")
-    with open(env_file, "w", encoding="utf-8") as f:
-        json.dump(env_data, f, indent=2, ensure_ascii=False)
+    with open(env_file, "w", encoding="UTF-8") as fh:
+        json.dump(env_data, fh, indent=2, ensure_ascii=False)
 
     return env_data
 
@@ -243,15 +243,15 @@ def run_phase_6a(
 
     # Save live run log
     log_file = os.path.join(output_dir, "live_run_log.json")
-    with open(log_file, "w", encoding="utf-8") as f:
-        json.dump(live_run_log, f, indent=2, ensure_ascii=False)
+    with open(log_file, "w", encoding="UTF-8") as fh:
+        json.dump(live_run_log, fh, indent=2, ensure_ascii=False)
 
     # 3. Static vs Browser Resource Analysis
     static_assets_path = "results/wordpress_validation/phase5b/asset_inventory.json"
     static_assets = []
     if os.path.exists(static_assets_path):
-        with open(static_assets_path, "r", encoding="utf-8") as f:
-            static_assets = json.load(f)
+        with open(static_assets_path, encoding="UTF-8") as fh:
+            static_assets = json.load(fh)
 
     browser_cdx_records = []
     if os.path.exists(wacz_full):
@@ -335,8 +335,8 @@ def run_phase_6a(
     }
 
     res_inv_file = os.path.join(output_dir, "resource_inventory.json")
-    with open(res_inv_file, "w", encoding="utf-8") as f:
-        json.dump(resource_inventory, f, indent=2, ensure_ascii=False)
+    with open(res_inv_file, "w", encoding="UTF-8") as fh:
+        json.dump(resource_inventory, fh, indent=2, ensure_ascii=False)
 
     static_urls = set(a["url"] for a in static_assets)
     browser_urls = set(r["url"] for r in http_browser_records)
@@ -367,13 +367,13 @@ def run_phase_6a(
     }
 
     stat_vs_brows_file = os.path.join(output_dir, "static_vs_browser_resources.json")
-    with open(stat_vs_brows_file, "w", encoding="utf-8") as f:
-        json.dump(static_vs_browser, f, indent=2, ensure_ascii=False)
+    with open(stat_vs_brows_file, "w", encoding="UTF-8") as fh:
+        json.dump(static_vs_browser, fh, indent=2, ensure_ascii=False)
 
     # 4. QA Summary
     qa_summary_file = os.path.join(output_dir, "qa_summary.json")
-    with open(qa_summary_file, "w", encoding="utf-8") as f:
-        json.dump(qa_summary, f, indent=2, ensure_ascii=False)
+    with open(qa_summary_file, "w", encoding="UTF-8") as fh:
+        json.dump(qa_summary, fh, indent=2, ensure_ascii=False)
 
     # 5. Archive Manifest linking Content vs Supporting Replay Assets
     content_html_warc_ref = "results/wordpress_validation/phase5b/content_html.warc.gz"
@@ -437,14 +437,14 @@ def run_phase_6a(
     archive_manifest["checksums"] = checksums_dict
 
     manifest_file = os.path.join(output_dir, "archive_manifest.json")
-    with open(manifest_file, "w", encoding="utf-8") as f:
-        json.dump(archive_manifest, f, indent=2, ensure_ascii=False)
+    with open(manifest_file, "w", encoding="UTF-8") as fh:
+        json.dump(archive_manifest, fh, indent=2, ensure_ascii=False)
 
     # Write checksums.sha256
     checksums_file = os.path.join(output_dir, "checksums.sha256")
-    with open(checksums_file, "w", encoding="utf-8") as f:
+    with open(checksums_file, "w", encoding="UTF-8") as fh:
         for rel_path, digest in sorted(checksums_dict.items()):
-            f.write(f"{digest}  {rel_path}\n")
+            fh.write(f"{digest}  {rel_path}\n")
 
     # 7. Save ArchiveRun
     run_file = os.path.join(output_dir, "archive_run.json")
@@ -513,8 +513,8 @@ def generate_phase6a_checklist(
         "",
     ]
 
-    with open(file_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    with open(file_path, "w", encoding="UTF-8") as fh:
+        fh.write("\n".join(lines))
 
 
 if __name__ == "__main__":

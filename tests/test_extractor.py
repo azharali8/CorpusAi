@@ -3,7 +3,9 @@ Unit tests for Deterministic HTML Extractor (Phase 1).
 """
 
 import os
+
 import pytest
+
 from src.extraction.extractor import DeterministicExtractor
 
 SAMPLE_HTML = """
@@ -149,8 +151,8 @@ def test_real_raw_html_fixtures(extractor):
     fixture_path = os.path.join(
         os.path.dirname(__file__), "..", "data", "raw_html", "page01.html"
     )
-    with open(fixture_path, "r", encoding="utf-8") as f:
-        html_content = f.read()
+    with open(fixture_path, encoding="UTF-8") as fh:
+        html_content = fh.read()
 
     rules = {
         "title": {"selector": "h1.article-title", "type": "css"},

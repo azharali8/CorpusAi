@@ -14,29 +14,29 @@ Executes:
    - Saves artifacts in results/wordpress_validation/phase6b/multipage_baseline/
 """
 
-import hashlib
-import json
 import os
 import sys
+import json
 import time
-from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urljoin, urlparse
+import hashlib
 import urllib.request
 import urllib.robotparser
+from urllib.parse import urljoin, urlparse
+from typing import Any, Dict, List, Optional, Tuple
+
 from bs4 import BeautifulSoup
 
-# Ensure project root in sys.path
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 sys.path.insert(0, PROJECT_ROOT)
 
+from src.archive.incremental_run import IncrementalRun
+from src.replay.replay_validation import generate_sha256_manifest
+from src.extraction.article_inspector import extract_article_metadata
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
 from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
+from src.archive.run_comparison import RunComparisonEngine, IncrementalDiff
+from src.archive.portal_state import ArticleState, ArchivePageState, PortalState
 from src.crawling_logic.archive_visit_policy import compute_page_fingerprints, normalize_article_url
-from src.article_inspector import extract_article_metadata
-from src.portal_state import ArticleState, ArchivePageState, PortalState
-from src.incremental_run import IncrementalRun
-from src.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.run_comparison import RunComparisonEngine, IncrementalDiff
-from src.replay_validation import generate_sha256_manifest
 
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
@@ -273,8 +273,8 @@ def run_incremental_validation():
     # 5. Compute Diff
     diff = RunComparisonEngine.compare_states(baseline_state, portal_state)
     diff_file = os.path.join(INCREMENTAL_DIR, "diff.json")
-    with open(diff_file, "w", encoding="utf-8") as f:
-        json.dump(diff.to_dict(), f, indent=2)
+    with open(diff_file, "w", encoding="UTF-8") as fh:
+        json.dump(diff.to_dict(), fh, indent=2)
 
     # 6. Save IncrementalRun manifest
     completed_time = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -328,13 +328,13 @@ def run_incremental_validation():
         "completed_at": completed_time,
     }
     summary_file = os.path.join(INCREMENTAL_DIR, "run_summary.json")
-    with open(summary_file, "w", encoding="utf-8") as f:
-        json.dump(summary_data, f, indent=2)
+    with open(summary_file, "w", encoding="UTF-8") as fh:
+        json.dump(summary_data, fh, indent=2)
 
     # 8. Save Request Log
     req_log_file = os.path.join(INCREMENTAL_DIR, "request_log.json")
-    with open(req_log_file, "w", encoding="utf-8") as f:
-        json.dump(request_log, f, indent=2)
+    with open(req_log_file, "w", encoding="UTF-8") as fh:
+        json.dump(request_log, fh, indent=2)
 
     # 9. Human-readable Incremental Report
     report_md = f"""# Phase 6B.1 Real Incremental Update Report
@@ -383,8 +383,8 @@ def run_incremental_validation():
 """
 
     report_file = os.path.join(INCREMENTAL_DIR, "incremental_report.md")
-    with open(report_file, "w", encoding="utf-8") as f:
-        f.write(report_md)
+    with open(report_file, "w", encoding="UTF-8") as fh:
+        fh.write(report_md)
 
     # 10. Update Catalog
     catalog = ArchiveCatalog.load_or_create(CATALOG_PATH, portal_id="wordpress-news")
@@ -415,8 +415,8 @@ def run_incremental_validation():
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=INCREMENTAL_DIR)
     checksums_file = os.path.join(INCREMENTAL_DIR, "checksums.sha256")
-    with open(checksums_file, "w", encoding="utf-8") as f:
-        f.write(checksums_manifest_str)
+    with open(checksums_file, "w", encoding="UTF-8") as fh:
+        fh.write(checksums_manifest_str)
 
     print(f"Step 1 finished: {run_id} ({len(request_log)} requests made)")
 
@@ -584,13 +584,13 @@ def run_multipage_baseline():
         "completed_at": completed_time,
     }
     summary_file = os.path.join(MULTIPAGE_DIR, "run_summary.json")
-    with open(summary_file, "w", encoding="utf-8") as f:
-        json.dump(summary_data, f, indent=2)
+    with open(summary_file, "w", encoding="UTF-8") as fh:
+        json.dump(summary_data, fh, indent=2)
 
     # 6. Save Request Log
     req_log_file = os.path.join(MULTIPAGE_DIR, "request_log.json")
-    with open(req_log_file, "w", encoding="utf-8") as f:
-        json.dump(request_log, f, indent=2)
+    with open(req_log_file, "w", encoding="UTF-8") as fh:
+        json.dump(request_log, fh, indent=2)
 
     # 7. Human-readable Multi-page Report
     report_md = f"""# Phase 6B.1 Multi-Page Baseline Report
@@ -646,8 +646,8 @@ def run_multipage_baseline():
 """
 
     report_file = os.path.join(MULTIPAGE_DIR, "multipage_report.md")
-    with open(report_file, "w", encoding="utf-8") as f:
-        f.write(report_md)
+    with open(report_file, "w", encoding="UTF-8") as fh:
+        fh.write(report_md)
 
     # 8. Register in Catalog
     catalog = ArchiveCatalog.load_or_create(CATALOG_PATH, portal_id="wordpress-news")
@@ -677,8 +677,8 @@ def run_multipage_baseline():
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=MULTIPAGE_DIR)
     checksums_file = os.path.join(MULTIPAGE_DIR, "checksums.sha256")
-    with open(checksums_file, "w", encoding="utf-8") as f:
-        f.write(checksums_manifest_str)
+    with open(checksums_file, "w", encoding="UTF-8") as fh:
+        fh.write(checksums_manifest_str)
 
     print(f"Step 2 finished: {run_id} ({len(request_log)} requests made)")
 

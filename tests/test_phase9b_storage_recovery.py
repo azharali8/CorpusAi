@@ -7,16 +7,22 @@ Unit and integration tests for CorpusAI Phase 9B:
 - StorageRetentionManager conservative retention and staging cleanup.
 """
 
-import json
 import os
-import subprocess
 import sys
+import json
 import time
+import subprocess
 from unittest import mock
+
 import pytest
 
-from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.archive.archive_package import ArchivePackager, PackageVerifier
+import src.corpusai_run as corpusai_run
+from src.storage.storage_backend import (
+    LocalStateStorageBackend,
+    LockAcquisitionError,
+    PortalLock,
+    StateStorageBackend,
+)
 from src.archive.catalog_recovery import (
     BaselineIntegrityError,
     CatalogReconciler,
@@ -26,13 +32,8 @@ from src.archive.catalog_recovery import (
     validate_baseline_integrity,
 )
 from src.archive.portal_state import ArticleState, PortalState
-from src.storage.storage_backend import (
-    LocalStateStorageBackend,
-    LockAcquisitionError,
-    PortalLock,
-    StateStorageBackend,
-)
-import src.corpusai_run as corpusai_run
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.archive_package import ArchivePackager, PackageVerifier
 
 
 # ---------------------------------------------------------------------------
@@ -280,8 +281,8 @@ def test_validate_baseline_integrity_corrupted_checksums_fails(tmp_path):
 
     # Tamper with environment.json
     env_file = os.path.join(pkg_dir, "environment.json")
-    with open(env_file, "a") as f:
-        f.write(" ")
+    with open(env_file, "a") as fh:
+        fh.write(" ")
 
     with pytest.raises(BaselineIntegrityError, match="Package verification failed"):
         validate_baseline_integrity(catalog, results_base, portal_id)
@@ -408,8 +409,8 @@ def test_catalog_reconciler_rolls_back_corrupt_head_to_prior_valid(tmp_path):
     catalog.save_to_json(catalog_path)
 
     # Corrupt run_2 package by tampering
-    with open(os.path.join(pkg_2, "manifest.json"), "a") as f:
-        f.write("corrupted")
+    with open(os.path.join(pkg_2, "manifest.json"), "a") as fh:
+        fh.write("corrupted")
 
     reconciler = CatalogReconciler(results_base, portal_id)
     report = reconciler.reconcile(dry_run=False)

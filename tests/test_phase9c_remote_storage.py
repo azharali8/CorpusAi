@@ -18,16 +18,14 @@ Verifies all critical distributed failure modes without live network or external
 14. Fresh-directory restoration of a previously committed baseline.
 """
 
-import copy
-import hashlib
-import json
 import os
+import copy
+import json
+import hashlib
 from typing import Dict, List, Optional, Tuple
+
 import pytest
 
-from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
-from src.archive.archive_package import PackageVerifier
-from src.archive.catalog_recovery import validate_baseline_integrity, BaselineIntegrityError
 from src.archive.portal_state import PortalState
 from src.storage.remote_storage_contract import (
     BaselinePointer,
@@ -35,7 +33,10 @@ from src.storage.remote_storage_contract import (
     RemoteStorageContract,
     RemoteStorageError,
 )
+from src.archive.archive_package import PackageVerifier
 from tests.mocks.mock_remote_storage import MockRemoteStorageBackend
+from src.archive.archive_catalog import ArchiveCatalog, CatalogRunEntry
+from src.archive.catalog_recovery import validate_baseline_integrity, BaselineIntegrityError
 
 
 @pytest.fixture
@@ -73,7 +74,7 @@ def sample_package_bundle(tmp_path):
         "errors": [],
     }
     manifest_path = pkg_dir / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest_data, indent=2), encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest_data, indent=2), encoding="UTF-8")
 
     # 2b. environment.json (required by PackageVerifier)
     env_data = {
@@ -82,7 +83,7 @@ def sample_package_bundle(tmp_path):
         "packaged_at": "2026-10-27T00:05:00Z",
     }
     env_path = pkg_dir / "environment.json"
-    env_path.write_text(json.dumps(env_data, indent=2), encoding="utf-8")
+    env_path.write_text(json.dumps(env_data, indent=2), encoding="UTF-8")
 
     # 3. warc file
     warc_dir = pkg_dir / "content"
@@ -99,7 +100,7 @@ def sample_package_bundle(tmp_path):
     }
     checksums_path = pkg_dir / "checksums.sha256"
     checksum_lines = [f"{h}  {f}" for f, h in files_to_hash.items()]
-    checksums_path.write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
+    checksums_path.write_text("\n".join(checksum_lines) + "\n", encoding="UTF-8")
 
     return {
         "pkg_dir": str(pkg_dir),

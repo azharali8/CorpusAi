@@ -23,11 +23,6 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import requests
 
-from src.archive.archive_package import PackageVerifier
-from src.archive.deposit_metadata import DepositMetadata
-from src.utils.paths import resolve_contained_path
-from src.zenodo_stuff.client_contract import RepositoryDepositClient
-from src.utils.crypto import compute_file_md5_and_sha256, sha256_file
 from src.zenodo_stuff.models import (
     DepositReceipt,
     STATUS_DRAFT_CREATED,
@@ -38,6 +33,11 @@ from src.zenodo_stuff.models import (
     STATUS_VERIFIED,
     UploadedArtifactRecord,
 )
+from src.utils.paths import resolve_contained_path
+from src.archive.archive_package import PackageVerifier
+from src.archive.deposit_metadata import DepositMetadata
+from src.zenodo_stuff.client_contract import RepositoryDepositClient
+from src.utils.crypto import compute_file_md5_and_sha256, sha256_file
 
 logger = logging.getLogger("corpusai.deposit")
 

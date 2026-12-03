@@ -12,7 +12,9 @@ Tests cover:
 """
 
 import hashlib
+
 import pytest
+
 from src.crawling_logic.archive_visit_policy import normalize_article_url, compute_page_fingerprints
 
 
@@ -304,8 +306,8 @@ def test_phase6d_baseline_artifacts_present():
 def test_phase6d_baseline_thread_state_structure():
     """Baseline thread state must have 2 pages and 19 unique post IDs."""
     state_file = os.path.join(PHASE6D_BASELINE_DIR, "thread_state.json")
-    with open(state_file, encoding="utf-8") as f:
-        data = json.load(f)
+    with open(state_file, encoding="UTF-8") as fh:
+        data = json.load(fh)
 
     assert data["page_count"] == 2
     assert data["total_unique_post_count"] == 19
@@ -324,8 +326,8 @@ def test_phase6d_baseline_thread_state_structure():
 def test_phase6d_baseline_within_request_budget():
     """Baseline run must stay within 25-request budget."""
     req_log_file = os.path.join(PHASE6D_BASELINE_DIR, "request_log.json")
-    with open(req_log_file, encoding="utf-8") as f:
-        req_log = json.load(f)
+    with open(req_log_file, encoding="UTF-8") as fh:
+        req_log = json.load(fh)
     assert len(req_log) <= 25
 
 
@@ -348,8 +350,8 @@ def test_phase6d_incremental_artifacts_present():
 def test_phase6d_incremental_diff_structure():
     """Incremental diff must show 2 pages unchanged and a valid factual result."""
     diff_file = os.path.join(PHASE6D_INCREMENTAL_DIR, "diff.json")
-    with open(diff_file, encoding="utf-8") as f:
-        diff = json.load(f)
+    with open(diff_file, encoding="UTF-8") as fh:
+        diff = json.load(fh)
 
     assert diff["baseline_total_posts"] == 19
     assert diff["current_total_posts"] == 19
@@ -366,8 +368,8 @@ def test_phase6d_incremental_diff_structure():
 def test_phase6d_incremental_within_request_budget():
     """Incremental run must stay within 25-request budget."""
     req_log_file = os.path.join(PHASE6D_INCREMENTAL_DIR, "request_log.json")
-    with open(req_log_file, encoding="utf-8") as f:
-        req_log = json.load(f)
+    with open(req_log_file, encoding="UTF-8") as fh:
+        req_log = json.load(fh)
     assert len(req_log) <= 25
 
 
@@ -376,8 +378,8 @@ def test_phase6d_catalog_has_both_runs():
     catalog_file = os.path.join(
         os.path.dirname(__file__), "..", "results", "forum_validation", "phase6d", "catalog.json"
     )
-    with open(catalog_file, encoding="utf-8") as f:
-        catalog = json.load(f)
+    with open(catalog_file, encoding="UTF-8") as fh:
+        catalog = json.load(fh)
 
     # ArchiveCatalog stores runs in 'runs' dict (keyed by run_id) + 'all_run_ids' list
     runs = catalog.get("runs", {})

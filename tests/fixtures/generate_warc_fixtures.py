@@ -17,10 +17,10 @@ SHA-256 digest. Fixed UUIDs and a fixed date are embedded so no randomness
 is introduced.
 """
 
-import hashlib
 import io
 import os
 import sys
+import hashlib
 
 # ---------------------------------------------------------------------------
 # Project root on sys.path so we can import research helpers

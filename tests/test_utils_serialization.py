@@ -15,15 +15,16 @@ Covers:
 
 from pathlib import Path
 from unittest.mock import patch
+
 import pytest
 
-from src.archive.archive_catalog import ArchiveCatalog
 from src.archive.archive_run import ArchiveRun
-from src.archive.content_url_registry import ContentURLEntry, ContentURLRegistry
-from src.archive.deposit_metadata import Creator, DepositMetadata
+from src.archive.archive_catalog import ArchiveCatalog
 from src.archive.incremental_run import IncrementalRun
 from src.archive.portal_state import ArticleState, PortalState
 from src.utils.serialization import atomic_write_json, read_json
+from src.archive.deposit_metadata import Creator, DepositMetadata
+from src.archive.content_url_registry import ContentURLEntry, ContentURLRegistry
 
 
 def test_atomic_write_json_creates_nested_directories(tmp_path: Path):
@@ -63,7 +64,7 @@ def test_atomic_write_json_preserves_lexical_path_without_resolving(tmp_path: Pa
 
     # Symlink target preservation
     target_file = tmp_path / "target_real.json"
-    target_file.write_text("{\"v\": 1}", encoding="utf-8")
+    target_file.write_text("{\"v\": 1}", encoding="UTF-8")
     link_dir = tmp_path / "symlink_dir"
     link_dir.mkdir(parents=True, exist_ok=True)
     link_file = link_dir / "link.json"
@@ -88,7 +89,7 @@ def test_atomic_write_and_read_preserves_utf8_and_formatting(tmp_path: Path):
     }
     atomic_write_json(target, data, indent=2)
 
-    raw_text = target.read_text(encoding="utf-8")
+    raw_text = target.read_text(encoding="UTF-8")
     assert "Árvíztűrő tükörfúrógép" in raw_text
     assert "\\u" not in raw_text  # ensure_ascii=False verified
     assert "  \"title\":" in raw_text  # indent=2 verified
