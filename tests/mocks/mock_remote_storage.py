@@ -10,6 +10,7 @@ import os
 import json
 import hashlib
 import datetime
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.storage.remote_storage_contract import (
@@ -202,7 +203,7 @@ class MockRemoteStorageBackend(RemoteStorageContract):
         portal_id: str,
         target_dir: str,
     ) -> Tuple[Optional[PortalControlRecord], Optional[str], Optional[ArchiveCatalog], Optional[str], Optional[Dict[str, Any]]]:
-        os.makedirs(target_dir, exist_ok=True)
+        Path(target_dir).mkdir(parents=True, exist_ok=True)
         control_key = self._get_control_key(portal_id)
         catalog_key = f"state/{portal_id}/catalog.json"
         deposit_key = f"state/{portal_id}/deposit_registry.json"
@@ -217,7 +218,7 @@ class MockRemoteStorageBackend(RemoteStorageContract):
             c_obj = self.objects[control_key]
             control_etag = c_obj["etag"]
             c_dict = json.loads(c_obj["data"].decode("utf-8"))
-            local_control_path = os.path.join(target_dir, "portal_control.json")
+            local_control_path = str(Path(target_dir) / "portal_control.json")
             with open(local_control_path, "w", encoding="UTF-8") as fh:
                 json.dump(c_dict, fh, indent=2)
             control_record = PortalControlRecord.from_dict(c_dict)
@@ -226,7 +227,7 @@ class MockRemoteStorageBackend(RemoteStorageContract):
             cat_obj = self.objects[catalog_key]
             catalog_etag = cat_obj["etag"]
             cat_dict = json.loads(cat_obj["data"].decode("utf-8"))
-            local_cat_path = os.path.join(target_dir, "catalog.json")
+            local_cat_path = str(Path(target_dir) / "catalog.json")
             with open(local_cat_path, "w", encoding="UTF-8") as fh:
                 json.dump(cat_dict, fh, indent=2)
             catalog = ArchiveCatalog.from_dict(cat_dict)
@@ -238,7 +239,7 @@ class MockRemoteStorageBackend(RemoteStorageContract):
             # Reconcile local catalog projection if out of sync with control record
             if catalog and catalog.latest_successful_run_id != active_baseline_id:
                 catalog.latest_successful_run_id = active_baseline_id
-                local_cat_path = os.path.join(target_dir, "catalog.json")
+                local_cat_path = str(Path(target_dir) / "catalog.json")
                 catalog.save_to_json(local_cat_path)
 
         if active_baseline_id:
@@ -246,15 +247,15 @@ class MockRemoteStorageBackend(RemoteStorageContract):
             for obj_key, obj_val in self.objects.items():
                 if obj_key.startswith(pkg_prefix):
                     rel_file = obj_key[len(pkg_prefix):]
-                    dst_path = os.path.join(target_dir, "packages", portal_id, "runs", active_baseline_id, rel_file)
-                    os.makedirs(os.path.dirname(dst_path), exist_ok=True)
+                    dst_path = str(Path(target_dir) / "packages" / portal_id / "runs" / active_baseline_id / rel_file)
+                    os.makedirs(str(Path(dst_path).parent), exist_ok=True)
                     with open(dst_path, "wb") as fh:
                         fh.write(obj_val["data"])
 
         if deposit_key in self.objects:
             dep_obj = self.objects[deposit_key]
             deposit_data = json.loads(dep_obj["data"].decode("utf-8"))
-            local_dep_path = os.path.join(target_dir, "deposit_registry.json")
+            local_dep_path = str(Path(target_dir) / "deposit_registry.json")
             with open(local_dep_path, "w", encoding="UTF-8") as fh:
                 json.dump(deposit_data, fh, indent=2)
 

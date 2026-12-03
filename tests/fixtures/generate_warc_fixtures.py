@@ -18,14 +18,14 @@ is introduced.
 """
 
 import io
-import os
 import sys
 import hashlib
+from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Project root on sys.path so we can import research helpers
 # ---------------------------------------------------------------------------
-_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+_REPO_ROOT = str(Path(__file__).parent.parent.parent.absolute())
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
@@ -33,11 +33,11 @@ if _REPO_ROOT not in sys.path:
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
-DATA_WARC_DIR = os.path.join(_REPO_ROOT, "data", "warc")
-DATA_HTML_DIR = os.path.join(_REPO_ROOT, "data", "modified_html")
+DATA_WARC_DIR = str(Path(_REPO_ROOT) / "data" / "warc")
+DATA_HTML_DIR = str(Path(_REPO_ROOT) / "data" / "modified_html")
 
-SYNTHETIC_PORTAL_PATH = os.path.join(DATA_WARC_DIR, "synthetic_portal.warc")
-MIXED_CONTENT_PATH = os.path.join(DATA_WARC_DIR, "mixed_content_test.warc")
+SYNTHETIC_PORTAL_PATH = str(Path(DATA_WARC_DIR) / "synthetic_portal.warc")
+MIXED_CONTENT_PATH = str(Path(DATA_WARC_DIR) / "mixed_content_test.warc")
 
 
 # ---------------------------------------------------------------------------
@@ -141,13 +141,13 @@ _ROBOTS_BODY = b"User-agent: *\nDisallow: /admin\n"
 
 def generate_synthetic_portal_warc(output_path: str) -> str:
     """Write synthetic_portal.warc deterministically. Returns the file path."""
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    Path(output_path).absolute().parent.mkdir(parents=True, exist_ok=True)
 
     buf = io.BytesIO()
 
     # --- HTML pages ---
     for filename, url, uuid in _PORTAL_RECORDS:
-        src = os.path.join(DATA_HTML_DIR, filename)
+        src = str(Path(DATA_HTML_DIR) / filename)
         with open(src, "rb") as fh:
             raw = fh.read()
         # Normalise CRLF → LF for determinism across editors/OS
@@ -176,7 +176,7 @@ def generate_synthetic_portal_warc(output_path: str) -> str:
     with open(output_path, "wb") as fh:
         fh.write(buf.getvalue())
 
-    return os.path.abspath(output_path)
+    return str(Path(output_path).absolute())
 
 
 # ---------------------------------------------------------------------------
@@ -255,7 +255,7 @@ _MIXED_RESOURCE_UUID = "urn:uuid:10000000-0000-0000-0000-000000000010"
 
 def generate_mixed_content_warc(output_path: str) -> str:
     """Write mixed_content_test.warc deterministically. Returns the file path."""
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    Path(output_path).absolute().parent.mkdir(parents=True, exist_ok=True)
 
     buf = io.BytesIO()
 
@@ -295,7 +295,7 @@ def generate_mixed_content_warc(output_path: str) -> str:
     with open(output_path, "wb") as fh:
         fh.write(buf.getvalue())
 
-    return os.path.abspath(output_path)
+    return str(Path(output_path).absolute())
 
 
 # ---------------------------------------------------------------------------

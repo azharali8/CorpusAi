@@ -6,13 +6,11 @@ No network access required.
 """
 
 import os
+from pathlib import Path
 
 import pytest
 
-WARC_FIXTURE = os.path.join(
-    os.path.dirname(__file__), "..", "data", "warc", "synthetic_portal.warc"
-)
-WARC_FIXTURE = os.path.normpath(WARC_FIXTURE)
+WARC_FIXTURE = str(Path(__file__).parent.parent / "data" / "warc" / "synthetic_portal.warc")
 KNOWN_SHA256 = "0e33f0cccaa1c4935a0ed0b6516610d7957e8e136b2d564f7ebe80c08b7f5f7b"
 EXPECTED_HTML_URLS = [
     "https://example.org/articles/page01",
@@ -42,7 +40,7 @@ from src.extraction.html_preprocessor import preprocess_html
 
 def test_fixture_file_exists():
     """The synthetic WARC fixture must be present on disk before tests run."""
-    assert os.path.isfile(WARC_FIXTURE), f"Fixture not found: {WARC_FIXTURE}"
+    assert Path(WARC_FIXTURE).is_file(), f"Fixture not found: {WARC_FIXTURE}"
 
 
 # ---------------------------------------------------------------------------
@@ -229,7 +227,7 @@ def test_writer_functions_create_nested_parent_directories(tmp_path):
     out_fixture = write_warc_fixture(fixture_path, [("http://example.com", "text/html", "<b>test</b>")])
     assert isinstance(out_fixture, str)
     assert os.path.isabs(out_fixture)
-    assert os.path.exists(out_fixture)
+    assert Path(out_fixture).exists()
 
     # Test create_warc_response_file
     response_warc_path = str(tmp_path / "deep" / "archive" / "responses.warc.gz")
@@ -240,7 +238,7 @@ def test_writer_functions_create_nested_parent_directories(tmp_path):
     )
     assert isinstance(out_resp, str)
     assert os.path.isabs(out_resp)
-    assert os.path.exists(out_resp)
+    assert Path(out_resp).exists()
     assert len(recs) == 1
     assert recs[0]["warc_target_uri"] == "http://example.com/page"
 
@@ -253,16 +251,16 @@ def test_writer_functions_relative_output_paths(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     # Relative path for write_warc_fixture
-    rel_fixture = os.path.join("rel_dir", "sub", "test.warc")
+    rel_fixture = str(Path("rel_dir") / "sub" / "test.warc")
     out_fixture = write_warc_fixture(rel_fixture, [("http://example.com/rel", "text/plain", "relative")])
     assert isinstance(out_fixture, str)
     assert os.path.isabs(out_fixture)
     expected_fixture = os.path.abspath(rel_fixture)
     assert out_fixture == expected_fixture
-    assert os.path.exists(out_fixture)
+    assert Path(out_fixture).exists()
 
     # Relative path for create_warc_response_file
-    rel_resp = os.path.join("rel_dir", "deep", "test_resp.warc.gz")
+    rel_resp = str(Path("rel_dir") / "deep" / "test_resp.warc.gz")
     out_resp, recs = create_warc_response_file(
         rel_resp,
         [{"uri": "http://example.com/page", "payload": "hello", "content_type": "text/plain"}],
@@ -272,7 +270,7 @@ def test_writer_functions_relative_output_paths(tmp_path, monkeypatch):
     assert os.path.isabs(out_resp)
     expected_resp = os.path.abspath(rel_resp)
     assert out_resp == expected_resp
-    assert os.path.exists(out_resp)
+    assert Path(out_resp).exists()
     assert len(recs) == 1
 
 
@@ -296,7 +294,7 @@ def test_writer_functions_symlink_parent_preserves_lexical_path(tmp_path):
 
     assert isinstance(out_fixture, str)
     assert os.path.isabs(out_fixture)
-    assert os.path.exists(out_fixture)
+    assert Path(out_fixture).exists()
     # Crucial assertion: os.path.abspath preserves the symlink path segment, not dereferenced target_dir
     assert str(target_dir) not in out_fixture
     assert str(symlink_dir) in out_fixture
@@ -308,6 +306,6 @@ def test_writer_functions_symlink_parent_preserves_lexical_path(tmp_path):
     )
     assert isinstance(out_resp, str)
     assert os.path.isabs(out_resp)
-    assert os.path.exists(out_resp)
+    assert Path(out_resp).exists()
     assert str(target_dir) not in out_resp
     assert str(symlink_dir) in out_resp

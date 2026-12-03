@@ -25,6 +25,7 @@ import os
 import sys
 import json
 import logging
+from pathlib import Path
 import unittest.mock as mock
 from typing import Any, Dict, List
 
@@ -166,8 +167,8 @@ def test_runner_baseline_converged_exits_0(tmp_path):
             ])
         assert exc_info.value.code == 0
 
-    catalog_path = os.path.join(results_dir, "catalog.json")
-    assert os.path.exists(catalog_path)
+    catalog_path = str(Path(results_dir) / "catalog.json")
+    assert Path(catalog_path).exists()
     catalog = ArchiveCatalog.load_from_json(catalog_path)
     assert catalog.latest_successful_run_id is not None
     assert len(catalog.runs) == 1
@@ -176,17 +177,17 @@ def test_runner_baseline_converged_exits_0(tmp_path):
     assert entry.status == "CONVERGED"
 
     # Verify run_summary.json and run.log
-    run_dir = os.path.join(results_dir, entry.run_dir)
-    summary_path = os.path.join(run_dir, "run_summary.json")
-    assert os.path.exists(summary_path)
+    run_dir = str(Path(results_dir) / entry.run_dir)
+    summary_path = str(Path(run_dir) / "run_summary.json")
+    assert Path(summary_path).exists()
     with open(summary_path, encoding="UTF-8") as fh:
         summary = json.load(fh)
     assert summary["convergence_status"] == "CONVERGED"
     assert summary["article_count"] == 2
 
-    log_path = os.path.join(run_dir, "run.log")
-    assert os.path.exists(log_path)
-    assert os.path.getsize(log_path) > 0
+    log_path = str(Path(run_dir) / "run.log")
+    assert Path(log_path).exists()
+    assert Path(log_path).stat().st_size > 0
 
 
 def test_runner_incremental_converged_exits_0(tmp_path):
@@ -226,7 +227,7 @@ def test_runner_incremental_converged_exits_0(tmp_path):
         # No new article body requests made during unchanged incremental run!
         assert len(article_fetch_calls) == baseline_fetches
 
-    catalog = ArchiveCatalog.load_from_json(os.path.join(results_dir, "catalog.json"))
+    catalog = ArchiveCatalog.load_from_json(str(Path(results_dir) / "catalog.json"))
     assert len(catalog.runs) == 2
     inc_entry = catalog.runs[catalog.latest_successful_run_id]
     assert inc_entry.mode == "INCREMENTAL"
@@ -256,8 +257,8 @@ def test_runner_fetch_failure_exits_1(tmp_path):
             ])
         assert exc_info.value.code == 1
 
-    catalog_path = os.path.join(results_dir, "catalog.json")
-    if os.path.exists(catalog_path):
+    catalog_path = str(Path(results_dir) / "catalog.json")
+    if Path(catalog_path).exists():
         catalog = ArchiveCatalog.load_from_json(catalog_path)
         assert catalog.latest_successful_run_id is None
 
@@ -297,7 +298,7 @@ def test_runner_budget_exhausted_exits_6(tmp_path):
             ])
         assert exc_info.value.code == 6
 
-    catalog = ArchiveCatalog.load_from_json(os.path.join(results_dir, "catalog.json"))
+    catalog = ArchiveCatalog.load_from_json(str(Path(results_dir) / "catalog.json"))
     assert catalog.latest_successful_run_id is None
 
 
@@ -320,7 +321,7 @@ def test_runner_anomaly_exits_7(tmp_path):
             ])
         assert exc_info.value.code == 7
 
-    catalog = ArchiveCatalog.load_from_json(os.path.join(results_dir, "catalog.json"))
+    catalog = ArchiveCatalog.load_from_json(str(Path(results_dir) / "catalog.json"))
     assert catalog.latest_successful_run_id is None
 
 
@@ -533,14 +534,14 @@ def test_logging_file_produced(tmp_path):
             corpusai_run.main(["--portal", "wordpress-news", "--mode", "baseline", "--results-dir", results_dir])
 
     # Find the run directory created
-    runs_dir = os.path.join(results_dir, "runs")
-    assert os.path.exists(runs_dir)
+    runs_dir = str(Path(results_dir) / "runs")
+    assert Path(runs_dir).exists()
     run_folders = os.listdir(runs_dir)
     assert len(run_folders) >= 1
 
-    log_file = os.path.join(runs_dir, run_folders[0], "run.log")
-    assert os.path.exists(log_file)
-    assert os.path.getsize(log_file) > 0
+    log_file = str(Path(runs_dir) / run_folders[0] / "run.log")
+    assert Path(log_file).exists()
+    assert Path(log_file).stat().st_size > 0
 
 
 def test_logging_contains_key_fields(tmp_path):
@@ -562,9 +563,9 @@ def test_logging_contains_key_fields(tmp_path):
             corpusai_run.main(["--portal", "wordpress-news", "--mode", "baseline", "--results-dir", results_dir])
         assert exc.value.code == 0
 
-    runs_dir = os.path.join(results_dir, "runs")
+    runs_dir = str(Path(results_dir) / "runs")
     run_folders = os.listdir(runs_dir)
-    log_file = os.path.join(runs_dir, run_folders[0], "run.log")
+    log_file = str(Path(runs_dir) / run_folders[0] / "run.log")
 
     with open(log_file, encoding="UTF-8") as fh:
         log_content = fh.read()
@@ -603,7 +604,7 @@ def test_package_verification_failure_exits_5(tmp_path):
             corpusai_run.main(["--portal", "wordpress-news", "--mode", "baseline", "--results-dir", results_dir])
         assert exc.value.code == 5
 
-    catalog = ArchiveCatalog.load_from_json(os.path.join(results_dir, "catalog.json"))
+    catalog = ArchiveCatalog.load_from_json(str(Path(results_dir) / "catalog.json"))
     assert catalog.latest_successful_run_id is None
 
 
@@ -633,7 +634,7 @@ def test_unchanged_run_no_new_warc_artifacts(tmp_path):
             corpusai_run.main(["--portal", "wordpress-news", "--mode", "incremental", "--results-dir", results_dir])
         assert exc2.value.code == 0
 
-    catalog = ArchiveCatalog.load_from_json(os.path.join(results_dir, "catalog.json"))
+    catalog = ArchiveCatalog.load_from_json(str(Path(results_dir) / "catalog.json"))
     assert len(catalog.runs) == 2
 
     latest_run_id = catalog.latest_successful_run_id
@@ -641,6 +642,6 @@ def test_unchanged_run_no_new_warc_artifacts(tmp_path):
     assert inc_entry.mode == "INCREMENTAL"
     assert inc_entry.new_article_count == 0
 
-    inc_run_dir = os.path.join(results_dir, inc_entry.run_dir)
-    inc_warc = os.path.join(inc_run_dir, "content_html.warc.gz")
-    assert not os.path.exists(inc_warc)
+    inc_run_dir = str(Path(results_dir) / inc_entry.run_dir)
+    inc_warc = str(Path(inc_run_dir) / "content_html.warc.gz")
+    assert not Path(inc_warc).exists()

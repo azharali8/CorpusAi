@@ -6,19 +6,16 @@ Tests verify safe subprocess usage (shell=False), structured error returns,
 and graceful degradation when webarticlecurator is unavailable.
 """
 
-import os
 import ast
 import sys
 import inspect
+from pathlib import Path
 
 import pytest
 
 from src.replay.webarticlecurator_adapter import WebArticleCuratorAdapter
 
-WARC_FIXTURE = os.path.join(
-    os.path.dirname(__file__), "..", "data", "warc", "synthetic_portal.warc"
-)
-WARC_FIXTURE = os.path.normpath(WARC_FIXTURE)
+WARC_FIXTURE = str(Path(__file__).parent.parent / "data" / "warc" / "synthetic_portal.warc")
 
 
 # ---------------------------------------------------------------------------
@@ -127,10 +124,7 @@ def test_no_shell_true_in_source():
     Statically verify that shell=True never appears in webarticlecurator_adapter.py.
     This is a hard project constraint.
     """
-    adapter_path = os.path.join(
-        os.path.dirname(__file__), "..", "src", "replay", "webarticlecurator_adapter.py"
-    )
-    adapter_path = os.path.normpath(adapter_path)
+    adapter_path = Path(__file__).parent.parent / "src" / "replay" / "webarticlecurator_adapter.py"
 
     with open(adapter_path, encoding="UTF-8") as fh:
         source = fh.read()

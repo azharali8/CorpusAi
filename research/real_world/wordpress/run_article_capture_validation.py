@@ -16,13 +16,13 @@ Executes controlled, polite capture for the first 3 independently discovered art
 
 import hashlib
 import json
-import os
 import sys
 import time
 from typing import Any, Dict, List, Optional
+from pathlib import Path
 
 # Ensure project root is in sys.path
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+PROJECT_ROOT = str(Path(__file__).resolve().parent / "../../..")
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
@@ -50,10 +50,10 @@ def run_phase_5b(
     session: Optional[requests.Session] = None,
 ) -> Dict[str, Any]:
     """Execute the Phase 5B capture validation experiment."""
-    os.makedirs(output_dir, exist_ok=True)
-    os.makedirs(os.path.dirname(os.path.abspath(checklist_path)), exist_ok=True)
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    Path(checklist_path).absolute().parent.mkdir(parents=True, exist_ok=True)
 
-    if not os.path.exists(discovered_urls_path):
+    if not Path(discovered_urls_path).exists():
         raise FileNotFoundError(f"Discovered URLs file not found: {discovered_urls_path}")
 
     with open(discovered_urls_path, encoding="UTF-8") as fh:
@@ -237,7 +237,7 @@ def run_phase_5b(
             })
 
     # Write Content HTML WARC
-    content_html_warc_path = os.path.join(output_dir, "content_html.warc.gz")
+    content_html_warc_path = str(Path(output_dir) / "content_html.warc.gz")
     _, written_html_records = create_warc_response_file(
         content_html_warc_path,
         html_warc_records_data,
@@ -258,7 +258,7 @@ def run_phase_5b(
             entry.warc_record_id = record_info["warc_record_id"]
 
     # Write Content JSON WARC if content JSON was found
-    content_json_warc_path = os.path.join(output_dir, "content_json.warc.gz")
+    content_json_warc_path = str(Path(output_dir) / "content_json.warc.gz")
     written_json_records = []
     content_json_sha256 = None
     if json_warc_records_data:
@@ -270,7 +270,7 @@ def run_phase_5b(
         content_json_sha256 = calculate_warc_sha256(content_json_warc_path)
 
     # Write Empty/Placeholder Assets WARC (assets_record_count = 0 as documented)
-    assets_warc_path = os.path.join(output_dir, "assets.warc.gz")
+    assets_warc_path = str(Path(output_dir) / "assets.warc.gz")
     _, written_asset_records = create_warc_response_file(
         assets_warc_path,
         [],  # 0 assets fetched in this polite phase
@@ -279,11 +279,11 @@ def run_phase_5b(
     assets_warc_sha256 = calculate_warc_sha256(assets_warc_path)
 
     # Save Registry
-    registry_path = os.path.join(output_dir, "content_url_registry.json")
+    registry_path = str(Path(output_dir) / "content_url_registry.json")
     registry.save_to_json(registry_path)
 
     # Save Asset Inventory
-    asset_inventory_path = os.path.join(output_dir, "asset_inventory.json")
+    asset_inventory_path = str(Path(output_dir) / "asset_inventory.json")
     with open(asset_inventory_path, "w", encoding="UTF-8") as fh:
         json.dump(all_discovered_assets, fh, indent=2, ensure_ascii=False)
 
@@ -321,7 +321,7 @@ def run_phase_5b(
         "article_records": [e.to_dict() for e in registry.list_entries()],
     }
 
-    manifest_path = os.path.join(output_dir, "capture_manifest.json")
+    manifest_path = str(Path(output_dir) / "capture_manifest.json")
     with open(manifest_path, "w", encoding="UTF-8") as fh:
         json.dump(manifest, fh, indent=2, ensure_ascii=False)
 

@@ -121,7 +121,7 @@ def test_invalid_package_rejected_before_remote_creation(tmp_path):
     """1. Invalid or incomplete local packages are rejected before remote creation."""
     pkg_dir = _create_valid_packaged_run(tmp_path)
     # Corrupt the package by removing manifest.json
-    os.remove(os.path.join(pkg_dir, MANIFEST_FILENAME))
+    os.remove(str(Path(pkg_dir) / MANIFEST_FILENAME))
 
     meta = _create_sample_metadata(tmp_path)
     adapter = ZenodoSandboxAdapter(api_token="dummy_token")
@@ -483,11 +483,11 @@ def test_atomic_receipt_persistence(tmp_path):
     registry.register_receipt(receipt)
 
     # Runtime persistence writes to database; confirm JSON is NOT automatically written
-    assert not os.path.exists(reg_file)
+    assert not Path(reg_file).exists()
 
     # Explicit export creates the JSON file
     registry.export_json(reg_file)
-    assert os.path.exists(reg_file)
+    assert Path(reg_file).exists()
     with open(reg_file, encoding="UTF-8") as fh:
         data = json.load(fh)
     assert "portal:run-1" in data["receipts"]
@@ -523,7 +523,7 @@ def test_atomic_receipt_persistence(tmp_path):
     assert "Árvíztűrő tükörfúrógép 🚀" in raw_text
 
     # Failure during serialization preserves original file and cleans up temporary file
-    parent_dir = os.path.dirname(reg_file)
+    parent_dir = str(Path(reg_file).parent)
     with mock.patch("src.utils.serialization.json.dump", side_effect=TypeError("Serialization error")):
         with pytest.raises(TypeError, match="Serialization error"):
             reloaded.export_json(reg_file)

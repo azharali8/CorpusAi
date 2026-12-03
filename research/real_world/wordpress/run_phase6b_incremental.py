@@ -11,7 +11,6 @@ Executes a bounded baseline crawl pilot:
 - generates manifest.json, portal_state.json, run_summary.json, incremental_report.md, checksums.sha256, request_log.json
 """
 
-import os
 import sys
 import json
 import time
@@ -20,10 +19,11 @@ import urllib.request
 import urllib.robotparser
 from typing import Any, Dict, List, Tuple
 from urllib.parse import urljoin, urlparse
+from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from src.archive.incremental_run import IncrementalRun
 from src.archive.run_comparison import RunComparisonEngine
@@ -36,12 +36,8 @@ from src.crawling_logic.archive_visit_policy import normalize_article_url, compu
 
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
-RESULTS_DIR = os.path.normpath(
-    os.path.join(os.path.dirname(__file__), "..", "..", "..", "results", "wordpress_validation", "phase6b", "baseline")
-)
-CATALOG_PATH = os.path.normpath(
-    os.path.join(os.path.dirname(__file__), "..", "..", "..", "results", "wordpress_validation", "phase6b", "catalog.json")
-)
+RESULTS_DIR = str(Path(__file__).resolve().parent.parent.parent.parent / "results" / "wordpress_validation" / "phase6b" / "baseline")
+CATALOG_PATH = str(Path(__file__).resolve().parent.parent.parent.parent / "results" / "wordpress_validation" / "phase6b" / "catalog.json")
 
 
 def check_robots_txt(url: str, user_agent: str = USER_AGENT) -> Tuple[bool, str]:
@@ -110,7 +106,7 @@ def extract_next_page_link(html: str, base_url: str) -> str:
 
 
 def run_phase6b_pilot():
-    os.makedirs(RESULTS_DIR, exist_ok=True)
+    Path(RESULTS_DIR).mkdir(parents=True, exist_ok=True)
     request_log = []
 
     print("=" * 80)
@@ -216,7 +212,7 @@ def run_phase6b_pilot():
         last_complete_archive_page=list(archive_pages_state.keys())[-1] if archive_pages_state else None,
     )
 
-    portal_state_file = os.path.join(RESULTS_DIR, "portal_state.json")
+    portal_state_file = str(Path(RESULTS_DIR) / "portal_state.json")
     portal_state.save_to_json(portal_state_file)
     print(f"\n4. Saved PortalState snapshot to: {portal_state_file}")
 
@@ -245,7 +241,7 @@ def run_phase6b_pilot():
         manual_review_status="PENDING",
     )
 
-    manifest_file = os.path.join(RESULTS_DIR, "manifest.json")
+    manifest_file = str(Path(RESULTS_DIR) / "manifest.json")
     inc_run.save_to_json(manifest_file)
     print(f"   Saved run manifest to: {manifest_file}")
 
@@ -265,13 +261,13 @@ def run_phase6b_pilot():
         "started_at": start_time,
         "completed_at": completed_time,
     }
-    summary_file = os.path.join(RESULTS_DIR, "run_summary.json")
+    summary_file = str(Path(RESULTS_DIR) / "run_summary.json")
     with open(summary_file, "w", encoding="UTF-8") as fh:
         json.dump(summary_data, fh, indent=2)
     print(f"   Saved run summary to: {summary_file}")
 
     # 7. Request log
-    req_log_file = os.path.join(RESULTS_DIR, "request_log.json")
+    req_log_file = str(Path(RESULTS_DIR) / "request_log.json")
     with open(req_log_file, "w", encoding="UTF-8") as fh:
         json.dump(request_log, fh, indent=2)
     print(f"   Saved request log ({len(request_log)} requests) to: {req_log_file}")
@@ -314,7 +310,7 @@ def run_phase6b_pilot():
 - **Integrity Manifest:** `checksums.sha256`
 """
 
-    report_file = os.path.join(RESULTS_DIR, "incremental_report.md")
+    report_file = str(Path(RESULTS_DIR) / "incremental_report.md")
     with open(report_file, "w", encoding="UTF-8") as fh:
         fh.write(report_md)
     print(f"   Saved incremental report to: {report_file}")
@@ -340,14 +336,14 @@ def run_phase6b_pilot():
 
     # 10. Compute SHA-256 checksums
     files_to_hash = {
-        "manifest.json": os.path.join(RESULTS_DIR, "manifest.json"),
-        "portal_state.json": os.path.join(RESULTS_DIR, "portal_state.json"),
-        "run_summary.json": os.path.join(RESULTS_DIR, "run_summary.json"),
-        "request_log.json": os.path.join(RESULTS_DIR, "request_log.json"),
-        "incremental_report.md": os.path.join(RESULTS_DIR, "incremental_report.md"),
+        "manifest.json": str(Path(RESULTS_DIR) / "manifest.json"),
+        "portal_state.json": str(Path(RESULTS_DIR) / "portal_state.json"),
+        "run_summary.json": str(Path(RESULTS_DIR) / "run_summary.json"),
+        "request_log.json": str(Path(RESULTS_DIR) / "request_log.json"),
+        "incremental_report.md": str(Path(RESULTS_DIR) / "incremental_report.md"),
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=RESULTS_DIR)
-    checksums_file = os.path.join(RESULTS_DIR, "checksums.sha256")
+    checksums_file = str(Path(RESULTS_DIR) / "checksums.sha256")
     with open(checksums_file, "w", encoding="UTF-8") as fh:
         fh.write(checksums_manifest_str)
     print(f"   Saved checksums to: {checksums_file}")

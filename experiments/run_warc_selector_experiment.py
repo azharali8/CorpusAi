@@ -29,10 +29,11 @@ import time
 import argparse
 import platform
 import subprocess
+from pathlib import Path
 
 import yaml
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.replay.warc_utils import (
     calculate_warc_sha256,
@@ -88,7 +89,7 @@ def _get_ollama_version() -> str:
 def _get_corpusai_version() -> str:
     """Return version from pyproject.toml."""
     try:
-        toml_path = os.path.join(os.path.dirname(__file__), "..", "pyproject.toml")
+        toml_path = str(Path(__file__).resolve().parent.parent / "pyproject.toml")
         with open(toml_path, encoding="UTF-8") as fh:
             for line in fh:
                 if line.strip().startswith("version"):
@@ -111,7 +112,7 @@ def run_warc_experiment(warc_path: str, use_mock: bool = False):
     # Step 1 — Validate WARC + compute SHA-256
     # -----------------------------------------------------------------------
     print(f"\n[Step 1] Validating WARC: {warc_path}")
-    if not os.path.isfile(warc_path):
+    if not Path(warc_path).is_file():
         print(f"  ERROR: WARC file not found: {warc_path}")
         sys.exit(1)
 
@@ -212,11 +213,11 @@ def run_warc_experiment(warc_path: str, use_mock: bool = False):
     latency = round(time.time() - start_time, 3)
 
     # Save raw response (real LLM only)
-    results_dir = os.path.join(os.path.dirname(__file__), "..", "results")
-    os.makedirs(results_dir, exist_ok=True)
+    results_dir = str(Path(__file__).resolve().parent.parent / "results")
+    Path(results_dir).mkdir(parents=True, exist_ok=True)
 
     raw_response = getattr(generator, "last_raw_response", None)
-    raw_response_path = os.path.join(results_dir, "warc_llm_raw_response.txt")
+    raw_response_path = str(Path(results_dir) / "warc_llm_raw_response.txt")
     if raw_response is not None:
         with open(raw_response_path, "w", encoding="UTF-8") as fh:
             fh.write(raw_response)
@@ -286,11 +287,9 @@ def run_warc_experiment(warc_path: str, use_mock: bool = False):
     held_out_extraction = extractor.extract(held_out_html, candidate_rules)
 
     # Load ground truth for evaluation only (never given to generator)
-    gt_path = os.path.join(
-        os.path.dirname(__file__), "..", "data", "ground_truth", "modified_portal.yaml"
-    )
+    gt_path = Path(__file__).parent.parent / "data" / "ground_truth" / "modified_portal.yaml"
     ground_truth = {}
-    if os.path.exists(gt_path):
+    if gt_path.exists():
         with open(gt_path, encoding="UTF-8") as fh:
             gt_data = yaml.safe_load(fh)
             # WARC fixture uses page06 which maps to page06_changed.html in ground truth
@@ -388,8 +387,8 @@ def _save_manifest(
         "ollama_version": _get_ollama_version() if model_name != "mock" else "N/A",
         "prompt_version": prompt_version,
         "warc": {
-            "filename": os.path.basename(warc_path),
-            "path": os.path.abspath(warc_path),
+            "filename": Path(warc_path).name,
+            "path": str(Path(warc_path).absolute()),
             "sha256": warc_sha256,
             "file_size_bytes": validation_info.get("file_size_bytes", 0),
             "total_records": validation_info.get("total_records", 0),
@@ -409,7 +408,7 @@ def _save_manifest(
         "failure_reason": failure_reason,
     }
 
-    manifest_path = os.path.join(results_dir, "warc_experiment_manifest.json")
+    manifest_path = str(Path(results_dir) / "warc_experiment_manifest.json")
     with open(manifest_path, "w", encoding="UTF-8") as fh:
         json.dump(manifest, fh, indent=2)
 
@@ -426,7 +425,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--warc",
-        default=os.path.join("data", "warc", "synthetic_portal.warc"),
+        default=str(Path("data") / "warc" / "synthetic_portal.warc"),
         help="Path to input WARC file (default: data/warc/synthetic_portal.warc)",
     )
     parser.add_argument(

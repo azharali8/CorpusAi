@@ -14,7 +14,6 @@ Executes:
    - Saves artifacts in results/wordpress_validation/phase6b/multipage_baseline/
 """
 
-import os
 import sys
 import json
 import time
@@ -23,10 +22,11 @@ import urllib.request
 import urllib.robotparser
 from urllib.parse import urljoin, urlparse
 from typing import Any, Dict, List, Optional, Tuple
+from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent.parent.parent)
 sys.path.insert(0, PROJECT_ROOT)
 
 from src.archive.incremental_run import IncrementalRun
@@ -41,11 +41,11 @@ from src.crawling_logic.archive_visit_policy import compute_page_fingerprints, n
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
 
-PHASE6B_BASE_DIR = os.path.join(PROJECT_ROOT, "results", "wordpress_validation", "phase6b")
-BASELINE_DIR = os.path.join(PHASE6B_BASE_DIR, "baseline")
-INCREMENTAL_DIR = os.path.join(PHASE6B_BASE_DIR, "incremental_run")
-MULTIPAGE_DIR = os.path.join(PHASE6B_BASE_DIR, "multipage_baseline")
-CATALOG_PATH = os.path.join(PHASE6B_BASE_DIR, "catalog.json")
+PHASE6B_BASE_DIR = str(Path(PROJECT_ROOT) / "results" / "wordpress_validation" / "phase6b")
+BASELINE_DIR = str(Path(PHASE6B_BASE_DIR) / "baseline")
+INCREMENTAL_DIR = str(Path(PHASE6B_BASE_DIR) / "incremental_run")
+MULTIPAGE_DIR = str(Path(PHASE6B_BASE_DIR) / "multipage_baseline")
+CATALOG_PATH = str(Path(PHASE6B_BASE_DIR) / "catalog.json")
 
 
 def check_robots_txt(url: str, user_agent: str = USER_AGENT) -> Tuple[bool, str]:
@@ -115,7 +115,7 @@ def run_incremental_validation():
     """
     Step 1: Execute Real Incremental Run using existing baseline as previous state.
     """
-    os.makedirs(INCREMENTAL_DIR, exist_ok=True)
+    Path(INCREMENTAL_DIR).mkdir(parents=True, exist_ok=True)
     request_log: List[Dict[str, Any]] = []
 
     print("=" * 80)
@@ -124,8 +124,8 @@ def run_incremental_validation():
     print("=" * 80)
 
     # 1. Load baseline state
-    baseline_state_file = os.path.join(BASELINE_DIR, "portal_state.json")
-    if not os.path.exists(baseline_state_file):
+    baseline_state_file = str(Path(BASELINE_DIR) / "portal_state.json")
+    if not Path(baseline_state_file).exists():
         raise FileNotFoundError(f"Baseline state missing: {baseline_state_file}")
     
     baseline_state = PortalState.load_from_json(baseline_state_file)
@@ -267,12 +267,12 @@ def run_incremental_validation():
         head_fingerprint=set_hash,
         last_complete_archive_page=TARGET_ARCHIVE_URL,
     )
-    portal_state_file = os.path.join(INCREMENTAL_DIR, "portal_state.json")
+    portal_state_file = str(Path(INCREMENTAL_DIR) / "portal_state.json")
     portal_state.save_to_json(portal_state_file)
 
     # 5. Compute Diff
     diff = RunComparisonEngine.compare_states(baseline_state, portal_state)
-    diff_file = os.path.join(INCREMENTAL_DIR, "diff.json")
+    diff_file = str(Path(INCREMENTAL_DIR) / "diff.json")
     with open(diff_file, "w", encoding="UTF-8") as fh:
         json.dump(diff.to_dict(), fh, indent=2)
 
@@ -303,7 +303,7 @@ def run_incremental_validation():
         head_changed=head_changed,
         manual_review_status="NOT_APPLICABLE" if not diff.manual_review_required else "PENDING",
     )
-    manifest_file = os.path.join(INCREMENTAL_DIR, "manifest.json")
+    manifest_file = str(Path(INCREMENTAL_DIR) / "manifest.json")
     inc_run.save_to_json(manifest_file)
 
     # 7. Save Run Summary
@@ -327,12 +327,12 @@ def run_incremental_validation():
         "started_at": start_time,
         "completed_at": completed_time,
     }
-    summary_file = os.path.join(INCREMENTAL_DIR, "run_summary.json")
+    summary_file = str(Path(INCREMENTAL_DIR) / "run_summary.json")
     with open(summary_file, "w", encoding="UTF-8") as fh:
         json.dump(summary_data, fh, indent=2)
 
     # 8. Save Request Log
-    req_log_file = os.path.join(INCREMENTAL_DIR, "request_log.json")
+    req_log_file = str(Path(INCREMENTAL_DIR) / "request_log.json")
     with open(req_log_file, "w", encoding="UTF-8") as fh:
         json.dump(request_log, fh, indent=2)
 
@@ -382,7 +382,7 @@ def run_incremental_validation():
 - **Integrity Manifest:** `checksums.sha256`
 """
 
-    report_file = os.path.join(INCREMENTAL_DIR, "incremental_report.md")
+    report_file = str(Path(INCREMENTAL_DIR) / "incremental_report.md")
     with open(report_file, "w", encoding="UTF-8") as fh:
         fh.write(report_md)
 
@@ -414,7 +414,7 @@ def run_incremental_validation():
         "incremental_report.md": report_file,
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=INCREMENTAL_DIR)
-    checksums_file = os.path.join(INCREMENTAL_DIR, "checksums.sha256")
+    checksums_file = str(Path(INCREMENTAL_DIR) / "checksums.sha256")
     with open(checksums_file, "w", encoding="UTF-8") as fh:
         fh.write(checksums_manifest_str)
 
@@ -425,7 +425,7 @@ def run_multipage_baseline():
     """
     Step 2: Execute Real Multi-Page Baseline (max 5 pages, max 50 discovered articles, 10 captured).
     """
-    os.makedirs(MULTIPAGE_DIR, exist_ok=True)
+    Path(MULTIPAGE_DIR).mkdir(parents=True, exist_ok=True)
     request_log: List[Dict[str, Any]] = []
 
     print("\n" + "=" * 80)
@@ -530,7 +530,7 @@ def run_multipage_baseline():
         } if archive_pages_state else {},
         last_complete_archive_page=list(archive_pages_state.keys())[-1] if archive_pages_state else None,
     )
-    portal_state_file = os.path.join(MULTIPAGE_DIR, "portal_state.json")
+    portal_state_file = str(Path(MULTIPAGE_DIR) / "portal_state.json")
     portal_state.save_to_json(portal_state_file)
 
     # 4. Save Multi-page IncrementalRun manifest
@@ -560,7 +560,7 @@ def run_multipage_baseline():
         head_changed=False,
         manual_review_status="PENDING",
     )
-    manifest_file = os.path.join(MULTIPAGE_DIR, "manifest.json")
+    manifest_file = str(Path(MULTIPAGE_DIR) / "manifest.json")
     inc_run.save_to_json(manifest_file)
 
     # 5. Save Run Summary
@@ -583,12 +583,12 @@ def run_multipage_baseline():
         "started_at": start_time,
         "completed_at": completed_time,
     }
-    summary_file = os.path.join(MULTIPAGE_DIR, "run_summary.json")
+    summary_file = str(Path(MULTIPAGE_DIR) / "run_summary.json")
     with open(summary_file, "w", encoding="UTF-8") as fh:
         json.dump(summary_data, fh, indent=2)
 
     # 6. Save Request Log
-    req_log_file = os.path.join(MULTIPAGE_DIR, "request_log.json")
+    req_log_file = str(Path(MULTIPAGE_DIR) / "request_log.json")
     with open(req_log_file, "w", encoding="UTF-8") as fh:
         json.dump(request_log, fh, indent=2)
 
@@ -645,7 +645,7 @@ def run_multipage_baseline():
 - **Integrity Manifest:** `checksums.sha256`
 """
 
-    report_file = os.path.join(MULTIPAGE_DIR, "multipage_report.md")
+    report_file = str(Path(MULTIPAGE_DIR) / "multipage_report.md")
     with open(report_file, "w", encoding="UTF-8") as fh:
         fh.write(report_md)
 
@@ -676,7 +676,7 @@ def run_multipage_baseline():
         "multipage_report.md": report_file,
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=MULTIPAGE_DIR)
-    checksums_file = os.path.join(MULTIPAGE_DIR, "checksums.sha256")
+    checksums_file = str(Path(MULTIPAGE_DIR) / "checksums.sha256")
     with open(checksums_file, "w", encoding="UTF-8") as fh:
         fh.write(checksums_manifest_str)
 

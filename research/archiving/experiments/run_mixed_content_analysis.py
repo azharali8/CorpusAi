@@ -3,10 +3,10 @@ Analysis runner to evaluate WARC mixed-content classification and filtering.
 Outputs structured metrics to results/warc_mixed_content_analysis.json.
 """
 
-import os
 import sys
 import json
 from typing import Any, Dict, List
+from pathlib import Path
 
 from research.archiving.experiments.inspect_warc_records import (
     classify_record_content,
@@ -14,7 +14,7 @@ from research.archiving.experiments.inspect_warc_records import (
     inspect_warc_file,
 )
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 
 def run_analysis(warc_path: str, output_json: str) -> Dict[str, Any]:
@@ -64,7 +64,7 @@ def run_analysis(warc_path: str, output_json: str) -> Dict[str, Any]:
     accuracy = round(correct_classifications / total_records, 4) if total_records > 0 else 0.0
 
     analysis_result = {
-        "warc_file": os.path.basename(warc_path),
+        "warc_file": Path(warc_path).name,
         "total_records": total_records,
         "response_records": response_records,
         "html_records": counts["HTML"],
@@ -93,7 +93,7 @@ def run_analysis(warc_path: str, output_json: str) -> Dict[str, Any]:
         ],
     }
 
-    os.makedirs(os.path.dirname(os.path.abspath(output_json)), exist_ok=True)
+    Path(output_json).absolute().parent.mkdir(parents=True, exist_ok=True)
     with open(output_json, "w", encoding="UTF-8") as fh:
         json.dump(analysis_result, fh, indent=2)
 
@@ -101,12 +101,8 @@ def run_analysis(warc_path: str, output_json: str) -> Dict[str, Any]:
 
 
 if __name__ == "__main__":
-    warc_path = os.path.join(
-        os.path.dirname(__file__), "..", "..", "..", "data", "warc", "mixed_content_test.warc"
-    )
-    out_json = os.path.join(
-        os.path.dirname(__file__), "..", "..", "..", "results", "warc_mixed_content_analysis.json"
-    )
+    warc_path = str(Path(__file__).resolve().parent.parent.parent.parent / "data" / "warc" / "mixed_content_test.warc")
+    out_json = str(Path(__file__).resolve().parent.parent.parent.parent / "results" / "warc_mixed_content_analysis.json")
 
     print(f"Running mixed-content analysis on {warc_path}...")
     res = run_analysis(warc_path, out_json)

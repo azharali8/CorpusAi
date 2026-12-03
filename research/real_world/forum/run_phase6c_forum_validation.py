@@ -8,7 +8,6 @@ Validates:
 4. Incremental update validation with state reuse, diff computation, and catalog indexing.
 """
 
-import os
 import sys
 import json
 import time
@@ -17,10 +16,11 @@ import urllib.request
 import urllib.robotparser
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urljoin, urlparse, urldefrag
+from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent.parent.parent)
 sys.path.insert(0, PROJECT_ROOT)
 
 from src.archive.incremental_run import IncrementalRun
@@ -36,10 +36,10 @@ TARGET_FORUM_URL = "https://wordpress.org/support/forum/how-to-and-troubleshooti
 FORUM_ID = "wordpress-support-forum"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
 
-RESULTS_BASE_DIR = os.path.join(PROJECT_ROOT, "results", "forum_validation", "phase6c")
-BASELINE_DIR = os.path.join(RESULTS_BASE_DIR, "baseline")
-INCREMENTAL_DIR = os.path.join(RESULTS_BASE_DIR, "incremental_run")
-CATALOG_PATH = os.path.join(RESULTS_BASE_DIR, "catalog.json")
+RESULTS_BASE_DIR = str(Path(PROJECT_ROOT) / "results" / "forum_validation" / "phase6c")
+BASELINE_DIR = str(Path(RESULTS_BASE_DIR) / "baseline")
+INCREMENTAL_DIR = str(Path(RESULTS_BASE_DIR) / "incremental_run")
+CATALOG_PATH = str(Path(RESULTS_BASE_DIR) / "catalog.json")
 
 
 def check_robots_txt(url: str, user_agent: str = USER_AGENT) -> Tuple[bool, str]:
@@ -127,7 +127,7 @@ def extract_forum_next_page(html: str, base_url: str) -> Optional[str]:
 
 
 def run_phase6c_baseline():
-    os.makedirs(BASELINE_DIR, exist_ok=True)
+    Path(BASELINE_DIR).mkdir(parents=True, exist_ok=True)
     request_log: List[Dict[str, Any]] = []
 
     print("=" * 80)
@@ -235,7 +235,7 @@ def run_phase6c_baseline():
         } if archive_pages_state else {},
         last_complete_archive_page=list(archive_pages_state.keys())[-1] if archive_pages_state else None,
     )
-    portal_state_file = os.path.join(BASELINE_DIR, "portal_state.json")
+    portal_state_file = str(Path(BASELINE_DIR) / "portal_state.json")
     portal_state.save_to_json(portal_state_file)
 
     completed_time = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -266,7 +266,7 @@ def run_phase6c_baseline():
         head_changed=False,
         manual_review_status="PENDING",
     )
-    manifest_file = os.path.join(BASELINE_DIR, "manifest.json")
+    manifest_file = str(Path(BASELINE_DIR) / "manifest.json")
     inc_run.save_to_json(manifest_file)
 
     # 5. Summary
@@ -288,12 +288,12 @@ def run_phase6c_baseline():
         "started_at": start_time,
         "completed_at": completed_time,
     }
-    summary_file = os.path.join(BASELINE_DIR, "run_summary.json")
+    summary_file = str(Path(BASELINE_DIR) / "run_summary.json")
     with open(summary_file, "w", encoding="UTF-8") as fh:
         json.dump(summary_data, fh, indent=2)
 
     # 6. Request log
-    req_log_file = os.path.join(BASELINE_DIR, "request_log.json")
+    req_log_file = str(Path(BASELINE_DIR) / "request_log.json")
     with open(req_log_file, "w", encoding="UTF-8") as fh:
         json.dump(request_log, fh, indent=2)
 
@@ -339,7 +339,7 @@ def run_phase6c_baseline():
 - **Integrity Manifest:** `checksums.sha256`
 """
 
-    report_file = os.path.join(BASELINE_DIR, "forum_report.md")
+    report_file = str(Path(BASELINE_DIR) / "forum_report.md")
     with open(report_file, "w", encoding="UTF-8") as fh:
         fh.write(report_md)
 
@@ -370,7 +370,7 @@ def run_phase6c_baseline():
         "forum_report.md": report_file,
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=BASELINE_DIR)
-    checksums_file = os.path.join(BASELINE_DIR, "checksums.sha256")
+    checksums_file = str(Path(BASELINE_DIR) / "checksums.sha256")
     with open(checksums_file, "w", encoding="UTF-8") as fh:
         fh.write(checksums_manifest_str)
 
@@ -379,7 +379,7 @@ def run_phase6c_baseline():
 
 
 def run_phase6c_incremental(baseline_run_id: str):
-    os.makedirs(INCREMENTAL_DIR, exist_ok=True)
+    Path(INCREMENTAL_DIR).mkdir(parents=True, exist_ok=True)
     request_log: List[Dict[str, Any]] = []
 
     print("\n" + "=" * 80)
@@ -389,7 +389,7 @@ def run_phase6c_incremental(baseline_run_id: str):
     print("Limits: max_pages=2, max_discovered=30, max_content_captures=5")
     print("=" * 80)
 
-    baseline_state = PortalState.load_from_json(os.path.join(BASELINE_DIR, "portal_state.json"))
+    baseline_state = PortalState.load_from_json(str(Path(BASELINE_DIR) / "portal_state.json"))
 
     start_time = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     run_id = f"run-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-wpforum-inc"
@@ -503,12 +503,12 @@ def run_phase6c_incremental(baseline_run_id: str):
         } if archive_pages_state else {},
         last_complete_archive_page=list(archive_pages_state.keys())[-1] if archive_pages_state else None,
     )
-    portal_state_file = os.path.join(INCREMENTAL_DIR, "portal_state.json")
+    portal_state_file = str(Path(INCREMENTAL_DIR) / "portal_state.json")
     portal_state.save_to_json(portal_state_file)
 
     # 4. Diff
     diff = RunComparisonEngine.compare_states(baseline_state, portal_state)
-    diff_file = os.path.join(INCREMENTAL_DIR, "diff.json")
+    diff_file = str(Path(INCREMENTAL_DIR) / "diff.json")
     with open(diff_file, "w", encoding="UTF-8") as fh:
         json.dump(diff.to_dict(), fh, indent=2)
 
@@ -543,7 +543,7 @@ def run_phase6c_incremental(baseline_run_id: str):
         head_changed=diff.head_changed,
         manual_review_status="VERIFIED" if not diff.manual_review_required else "PENDING",
     )
-    manifest_file = os.path.join(INCREMENTAL_DIR, "manifest.json")
+    manifest_file = str(Path(INCREMENTAL_DIR) / "manifest.json")
     inc_run.save_to_json(manifest_file)
 
     # 6. Summary
@@ -567,12 +567,12 @@ def run_phase6c_incremental(baseline_run_id: str):
         "started_at": start_time,
         "completed_at": completed_time,
     }
-    summary_file = os.path.join(INCREMENTAL_DIR, "run_summary.json")
+    summary_file = str(Path(INCREMENTAL_DIR) / "run_summary.json")
     with open(summary_file, "w", encoding="UTF-8") as fh:
         json.dump(summary_data, fh, indent=2)
 
     # 7. Request log
-    req_log_file = os.path.join(INCREMENTAL_DIR, "request_log.json")
+    req_log_file = str(Path(INCREMENTAL_DIR) / "request_log.json")
     with open(req_log_file, "w", encoding="UTF-8") as fh:
         json.dump(request_log, fh, indent=2)
 
@@ -624,7 +624,7 @@ def run_phase6c_incremental(baseline_run_id: str):
 - **Integrity Manifest:** `checksums.sha256`
 """
 
-    report_file = os.path.join(INCREMENTAL_DIR, "forum_report.md")
+    report_file = str(Path(INCREMENTAL_DIR) / "forum_report.md")
     with open(report_file, "w", encoding="UTF-8") as fh:
         fh.write(report_md)
 
@@ -656,7 +656,7 @@ def run_phase6c_incremental(baseline_run_id: str):
         "forum_report.md": report_file,
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=INCREMENTAL_DIR)
-    checksums_file = os.path.join(INCREMENTAL_DIR, "checksums.sha256")
+    checksums_file = str(Path(INCREMENTAL_DIR) / "checksums.sha256")
     with open(checksums_file, "w", encoding="UTF-8") as fh:
         fh.write(checksums_manifest_str)
 

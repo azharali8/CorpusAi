@@ -12,7 +12,6 @@ Executes ONE controlled multi-page incremental run:
 - Updates results/wordpress_validation/phase6b/catalog.json
 """
 
-import os
 import sys
 import json
 import time
@@ -21,10 +20,11 @@ import urllib.request
 import urllib.robotparser
 from urllib.parse import urljoin, urlparse
 from typing import Any, Dict, List, Optional, Tuple
+from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent.parent.parent)
 sys.path.insert(0, PROJECT_ROOT)
 
 from src.archive.incremental_run import IncrementalRun
@@ -39,10 +39,10 @@ from src.crawling_logic.archive_visit_policy import compute_page_fingerprints, n
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
 
-PHASE6B_BASE_DIR = os.path.join(PROJECT_ROOT, "results", "wordpress_validation", "phase6b")
-MULTIPAGE_BASELINE_DIR = os.path.join(PHASE6B_BASE_DIR, "multipage_baseline")
-MULTIPAGE_INC_DIR = os.path.join(PHASE6B_BASE_DIR, "multipage_incremental_run")
-CATALOG_PATH = os.path.join(PHASE6B_BASE_DIR, "catalog.json")
+PHASE6B_BASE_DIR = str(Path(PROJECT_ROOT) / "results" / "wordpress_validation" / "phase6b")
+MULTIPAGE_BASELINE_DIR = str(Path(PHASE6B_BASE_DIR) / "multipage_baseline")
+MULTIPAGE_INC_DIR = str(Path(PHASE6B_BASE_DIR) / "multipage_incremental_run")
+CATALOG_PATH = str(Path(PHASE6B_BASE_DIR) / "catalog.json")
 
 EXPECTED_BASELINE_ID = "run-20261007T193716Z-wpnews-multi"
 
@@ -111,7 +111,7 @@ def extract_next_page_link(html: str, base_url: str) -> str:
 
 
 def run_phase6b_2_multipage_incremental():
-    os.makedirs(MULTIPAGE_INC_DIR, exist_ok=True)
+    Path(MULTIPAGE_INC_DIR).mkdir(parents=True, exist_ok=True)
     request_log: List[Dict[str, Any]] = []
 
     print("=" * 80)
@@ -122,8 +122,8 @@ def run_phase6b_2_multipage_incremental():
     print("=" * 80)
 
     # 1. Load Baseline State
-    baseline_state_file = os.path.join(MULTIPAGE_BASELINE_DIR, "portal_state.json")
-    if not os.path.exists(baseline_state_file):
+    baseline_state_file = str(Path(MULTIPAGE_BASELINE_DIR) / "portal_state.json")
+    if not Path(baseline_state_file).exists():
         raise FileNotFoundError(f"Multi-page baseline state missing: {baseline_state_file}")
 
     baseline_state = PortalState.load_from_json(baseline_state_file)
@@ -289,12 +289,12 @@ def run_phase6b_2_multipage_incremental():
         } if archive_pages_state else {},
         last_complete_archive_page=list(archive_pages_state.keys())[-1] if archive_pages_state else None,
     )
-    portal_state_file = os.path.join(MULTIPAGE_INC_DIR, "portal_state.json")
+    portal_state_file = str(Path(MULTIPAGE_INC_DIR) / "portal_state.json")
     portal_state.save_to_json(portal_state_file)
 
     # 6. Compute Diff
     diff = RunComparisonEngine.compare_states(baseline_state, portal_state)
-    diff_file = os.path.join(MULTIPAGE_INC_DIR, "diff.json")
+    diff_file = str(Path(MULTIPAGE_INC_DIR) / "diff.json")
     with open(diff_file, "w", encoding="UTF-8") as fh:
         json.dump(diff.to_dict(), fh, indent=2)
 
@@ -338,7 +338,7 @@ def run_phase6b_2_multipage_incremental():
         head_changed=diff.head_changed,
         manual_review_status="VERIFIED" if not diff.manual_review_required else "MANUAL_REVIEW_REQUIRED",
     )
-    manifest_file = os.path.join(MULTIPAGE_INC_DIR, "manifest.json")
+    manifest_file = str(Path(MULTIPAGE_INC_DIR) / "manifest.json")
     inc_run.save_to_json(manifest_file)
 
     # 8. Save Run Summary
@@ -365,12 +365,12 @@ def run_phase6b_2_multipage_incremental():
         "started_at": start_time,
         "completed_at": completed_time,
     }
-    summary_file = os.path.join(MULTIPAGE_INC_DIR, "run_summary.json")
+    summary_file = str(Path(MULTIPAGE_INC_DIR) / "run_summary.json")
     with open(summary_file, "w", encoding="UTF-8") as fh:
         json.dump(summary_data, fh, indent=2)
 
     # 9. Save Request Log
-    req_log_file = os.path.join(MULTIPAGE_INC_DIR, "request_log.json")
+    req_log_file = str(Path(MULTIPAGE_INC_DIR) / "request_log.json")
     with open(req_log_file, "w", encoding="UTF-8") as fh:
         json.dump(request_log, fh, indent=2)
 
@@ -438,7 +438,7 @@ def run_phase6b_2_multipage_incremental():
 - **Integrity Manifest:** `checksums.sha256`
 """
 
-    report_file = os.path.join(MULTIPAGE_INC_DIR, "multipage_incremental_report.md")
+    report_file = str(Path(MULTIPAGE_INC_DIR) / "multipage_incremental_report.md")
     with open(report_file, "w", encoding="UTF-8") as fh:
         fh.write(report_md)
 
@@ -470,7 +470,7 @@ def run_phase6b_2_multipage_incremental():
         "multipage_incremental_report.md": report_file,
     }
     checksums_manifest_str = generate_sha256_manifest(files_to_hash, base_dir=MULTIPAGE_INC_DIR)
-    checksums_file = os.path.join(MULTIPAGE_INC_DIR, "checksums.sha256")
+    checksums_file = str(Path(MULTIPAGE_INC_DIR) / "checksums.sha256")
     with open(checksums_file, "w", encoding="UTF-8") as fh:
         fh.write(checksums_manifest_str)
 

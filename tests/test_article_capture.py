@@ -5,8 +5,8 @@ Asset Discovery, Lazy Loading, and WARC separation.
 These tests run completely OFFLINE using fixtures and mocked responses.
 """
 
-import os
 import json
+from pathlib import Path
 
 import pytest
 from bs4 import BeautifulSoup
@@ -187,7 +187,7 @@ def test_warc_content_record_creation(tmp_path):
     }]
 
     out_path, info = create_warc_response_file(warc_path, records, gzip=True)
-    assert os.path.exists(out_path)
+    assert Path(out_path).exists()
     assert len(info) == 1
     assert info[0]["warc_record_id"].startswith("<urn:uuid:")
     assert info[0]["warc_target_uri"] == "https://wordpress.org/news/2026/09/test-article"

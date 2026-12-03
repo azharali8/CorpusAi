@@ -23,17 +23,17 @@ Fixture contents:
 """
 
 import io
-import os
 import sys
+from pathlib import Path
 
 from warcio.warcwriter import WARCWriter
 from warcio.statusandheaders import StatusAndHeaders
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 
 def create_mixed_content_warc(output_path: str) -> str:
-    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    Path(output_path).absolute().parent.mkdir(parents=True, exist_ok=True)
 
     # 1x1 transparent PNG bytes
     png_bytes = (
@@ -114,7 +114,7 @@ def create_mixed_content_warc(output_path: str) -> str:
         # First, write a warcinfo record
         warcinfo_payload = b"software: CorpusAI Mixed Content Generator 1.0\r\nformat: WARC File Format 1.0\r\nconformance: ISO 28500:2009\r\n"
         warcinfo_record = writer.create_warcinfo_record(
-            filename=os.path.basename(output_path),
+            filename=Path(output_path).name,
             info={
                 "software": "CorpusAI Mixed Content Generator 1.0",
                 "format": "WARC File Format 1.0",
@@ -154,12 +154,10 @@ def create_mixed_content_warc(output_path: str) -> str:
         )
         writer.write_record(resource_record)
 
-    return os.path.abspath(output_path)
+    return str(Path(output_path).absolute())
 
 
 if __name__ == "__main__":
-    target = os.path.join(
-        os.path.dirname(__file__), "..", "..", "..", "data", "warc", "mixed_content_test.warc"
-    )
+    target = str(Path(__file__).resolve().parent.parent.parent.parent / "data" / "warc" / "mixed_content_test.warc")
     res = create_mixed_content_warc(target)
     print(f"Created controlled mixed WARC fixture at: {res}")

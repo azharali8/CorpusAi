@@ -15,10 +15,11 @@ import os
 import sys
 import json
 import time
+from pathlib import Path
 
 import yaml
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.extraction.extractor import DeterministicExtractor
 from src.extraction.selector_validator import SelectorValidator
@@ -28,7 +29,7 @@ from src.extraction.rule_generator import OllamaRuleGenerator, SchemaValidationE
 def load_html_files(file_list):
     samples = []
     for fname in file_list:
-        fpath = os.path.join(os.path.dirname(__file__), "..", "data", "modified_html", fname)
+        fpath = str(Path(__file__).resolve().parent.parent / "data" / "modified_html" / fname)
         with open(fpath, encoding="UTF-8") as fh:
             samples.append((fname, fh.read()))
     return samples
@@ -84,9 +85,9 @@ def run_experiment():
     print(f"Inference latency: {generator.last_latency_seconds}s (Total: {elapsed_time}s)")
 
     # Save raw response text
-    results_dir = os.path.join(os.path.dirname(__file__), "..", "results")
-    os.makedirs(results_dir, exist_ok=True)
-    raw_response_path = os.path.join(results_dir, "real_llm_raw_response.txt")
+    results_dir = str(Path(__file__).resolve().parent.parent / "results")
+    Path(results_dir).mkdir(parents=True, exist_ok=True)
+    raw_response_path = str(Path(results_dir) / "real_llm_raw_response.txt")
     with open(raw_response_path, "w", encoding="UTF-8") as fh:
         fh.write(generator.last_raw_response or "<No raw response received>")
     print(f"Raw model response saved to: {os.path.relpath(raw_response_path)}")
@@ -125,9 +126,9 @@ def run_experiment():
         held_out_extraction = extractor.extract(held_out_html, candidate_rules)
 
         # Load ground truth for evaluation only
-        gt_path = os.path.join(os.path.dirname(__file__), "..", "data", "ground_truth", "modified_portal.yaml")
+        gt_path = str(Path(__file__).resolve().parent.parent / "data" / "ground_truth" / "modified_portal.yaml")
         ground_truth = {}
-        if os.path.exists(gt_path):
+        if Path(gt_path).exists():
             with open(gt_path, encoding="UTF-8") as fh:
                 gt_data = yaml.safe_load(fh)
                 ground_truth = gt_data.get("pages", {}).get(held_out_name, {})
@@ -185,7 +186,7 @@ def run_experiment():
         "failure_reason": failure_reason,
     }
 
-    json_result_path = os.path.join(results_dir, "real_llm_experiment.json")
+    json_result_path = str(Path(results_dir) / "real_llm_experiment.json")
     with open(json_result_path, "w", encoding="UTF-8") as fh:
         json.dump(experiment_record, fh, indent=2)
 

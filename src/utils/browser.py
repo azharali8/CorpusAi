@@ -48,14 +48,21 @@ def find_portable_browser(custom_path: Optional[str] = None) -> str:
             return str(Path(which_path).absolute())
 
     # 4. Standard platform installation locations
+    local_app_data = os.environ.get("LOCALAPPDATA", "").strip()
     candidate_locations = [
         # Windows Chrome & Edge standard paths
         r"C:\Program Files\Google\Chrome\Application\chrome.exe",
         r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-        os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\Application\chrome.exe"),
+    ]
+    if local_app_data:
+        candidate_locations.append(str(Path(local_app_data) / "Google" / "Chrome" / "Application" / "chrome.exe"))
+    candidate_locations.extend([
         r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
         r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-        os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\Edge\Application\msedge.exe"),
+    ])
+    if local_app_data:
+        candidate_locations.append(str(Path(local_app_data) / "Microsoft" / "Edge" / "Application" / "msedge.exe"))
+    candidate_locations.extend([
         # Linux standard paths
         "/usr/bin/google-chrome",
         "/usr/bin/google-chrome-stable",
@@ -66,7 +73,7 @@ def find_portable_browser(custom_path: Optional[str] = None) -> str:
         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
         "/Applications/Chromium.app/Contents/MacOS/Chromium",
         "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    ]
+    ])
 
     for loc in candidate_locations:
         if loc and Path(loc).is_file():

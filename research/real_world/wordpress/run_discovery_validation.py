@@ -5,7 +5,6 @@ Executes polite live fetch to https://wordpress.org/news/all-posts/ after verify
 saves raw archive snapshot and discovered URLs, and then loads manual ground truth for evaluation.
 """
 
-import os
 import sys
 import json
 import time
@@ -14,20 +13,17 @@ import urllib.request
 import urllib.robotparser
 from urllib.parse import urlparse
 from typing import Any, Dict, List, Tuple
+from pathlib import Path
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent.parent))
 
 from src.crawling_logic.archive_visit_policy import normalize_article_url
 from src.crawling_logic.archive_page_discovery import ArchivePageDiscovery
 
 TARGET_ARCHIVE_URL = "https://wordpress.org/news/all-posts/"
 USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Academic Research Evaluation)"
-GROUND_TRUTH_FILE = os.path.normpath(
-    os.path.join(os.path.dirname(__file__), "manual_ground_truth.txt")
-)
-RESULTS_DIR = os.path.normpath(
-    os.path.join(os.path.dirname(__file__), "..", "..", "..", "results", "wordpress_validation")
-)
+GROUND_TRUTH_FILE = str(Path(__file__).resolve().parent / "manual_ground_truth.txt")
+RESULTS_DIR = str(Path(__file__).resolve().parent.parent.parent.parent / "results" / "wordpress_validation")
 
 
 def check_robots_txt(url: str, user_agent: str = USER_AGENT) -> Tuple[bool, str]:
@@ -73,7 +69,7 @@ def evaluate_discovery(discovered_10: List[str], ground_truth_file: str) -> Dict
     """
     Load ground truth ONLY after discovery is complete, and compute evaluation metrics.
     """
-    if not os.path.isfile(ground_truth_file):
+    if not Path(ground_truth_file).is_file():
         raise FileNotFoundError(f"Ground truth file not found: {ground_truth_file}")
 
     with open(ground_truth_file, encoding="UTF-8") as fh:
@@ -110,7 +106,7 @@ def evaluate_discovery(discovered_10: List[str], ground_truth_file: str) -> Dict
 
 
 def run_experiment() -> Dict[str, Any]:
-    os.makedirs(RESULTS_DIR, exist_ok=True)
+    Path(RESULTS_DIR).mkdir(parents=True, exist_ok=True)
 
     print("=" * 80)
     print("CorpusAI Phase 5A: Real-World WordPress News Article Discovery")
@@ -141,7 +137,7 @@ def run_experiment() -> Dict[str, Any]:
     # 3. Save raw archive snapshot and calculate SHA-256
     html_bytes = html_content.encode("utf-8")
     sha256_hash = hashlib.sha256(html_bytes).hexdigest()
-    snapshot_path = os.path.join(RESULTS_DIR, "archive_snapshot.html")
+    snapshot_path = str(Path(RESULTS_DIR) / "archive_snapshot.html")
     with open(snapshot_path, "w", encoding="UTF-8") as fh:
         fh.write(html_content)
     print(f"   Saved raw HTML snapshot to: {snapshot_path}")
@@ -163,13 +159,13 @@ def run_experiment() -> Dict[str, Any]:
         print(f"     {idx:2d}. {u}")
 
     # 5. Save discovered URLs and discovery metadata
-    discovered_txt_path = os.path.join(RESULTS_DIR, "discovered_urls.txt")
+    discovered_txt_path = str(Path(RESULTS_DIR) / "discovered_urls.txt")
     with open(discovered_txt_path, "w", encoding="UTF-8") as fh:
         for u in first_10:
             fh.write(f"{u}\n")
     print(f"\n   Saved discovered URLs to: {discovered_txt_path}")
 
-    discovery_meta_path = os.path.join(RESULTS_DIR, "discovery_result.json")
+    discovery_meta_path = str(Path(RESULTS_DIR) / "discovery_result.json")
     discovery_meta = {
         "target_archive_url": TARGET_ARCHIVE_URL,
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -189,7 +185,7 @@ def run_experiment() -> Dict[str, Any]:
     print(f"\n4. Loading manual ground truth from {GROUND_TRUTH_FILE} for evaluation...")
     comp_res = evaluate_discovery(first_10, GROUND_TRUTH_FILE)
 
-    comparison_path = os.path.join(RESULTS_DIR, "comparison.json")
+    comparison_path = str(Path(RESULTS_DIR) / "comparison.json")
     with open(comparison_path, "w", encoding="UTF-8") as fh:
         json.dump(comp_res, fh, indent=2)
     print(f"   Saved comparison metrics to: {comparison_path}")

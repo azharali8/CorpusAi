@@ -29,6 +29,7 @@ import shutil
 import zipfile
 import subprocess
 import urllib.request
+from pathlib import Path
 from typing import Any, Dict, List
 
 import pytest
@@ -344,7 +345,7 @@ def test_replay_internal_navigation(synthetic_warc_bundle):
 
 def test_phase6a_real_wacz_loading():
     wacz_path = "results/wordpress_validation/phase6a/browsertrix/collections/wordpress-owa-president/wordpress-owa-president.wacz"
-    if not os.path.exists(wacz_path):
+    if not Path(wacz_path).exists():
         pytest.skip("Phase 6A WACZ fixture not present on disk.")
 
     archive = ReplayArchive()
@@ -398,7 +399,7 @@ def test_browser_backed_headless_render(synthetic_warc_bundle):
         shutil.which("chrome"),
         shutil.which("google-chrome"),
     ]
-    browser_bin = next((c for c in candidates if c and os.path.exists(c)), None)
+    browser_bin = next((c for c in candidates if c and Path(c).exists()), None)
     if not browser_bin:
         pytest.skip("No headless browser executable (Edge/Chrome) found on system.")
 
@@ -464,7 +465,7 @@ def test_resource_preservation_harvester_synthetic(tmp_path):
         gzip=True,
     )
 
-    assert os.path.exists(out_warc)
+    assert Path(out_warc).exists()
     assert len(records_info) == 2
 
     # Verify distinguishable roles in WARC records
@@ -505,7 +506,7 @@ def test_multipage_unified_replay_session():
     wacz_path = "results/wordpress_validation/phase6a/browsertrix/collections/wordpress-owa-president/wordpress-owa-president.wacz"
     warc_path = "results/wordpress_validation/phase5b/content_html.warc.gz"
 
-    if not os.path.exists(wacz_path) or not os.path.exists(warc_path):
+    if not Path(wacz_path).exists() or not Path(warc_path).exists():
         pytest.skip("Required WordPress validation fixtures not found.")
 
     archive = ReplayArchive()
@@ -619,7 +620,7 @@ def test_multipage_portal_state_loading(tmp_path):
     the portal state only contains discovery/hash metadata without raw HTML payloads.
     """
     portal_state_file = "results/wordpress_validation/phase6b/multipage_baseline/portal_state.json"
-    if not os.path.exists(portal_state_file):
+    if not Path(portal_state_file).exists():
         pytest.skip("Phase 6B multipage baseline portal_state.json not found.")
 
     archive = ReplayArchive()
@@ -715,8 +716,8 @@ def test_find_portable_browser_system_discovery():
 
     try:
         browser_path = find_portable_browser()
-        assert os.path.isfile(browser_path)
-        base = os.path.basename(browser_path).lower()
+        assert Path(browser_path).is_file()
+        base = Path(browser_path).name.lower()
         assert any(b in base for b in ["chrome", "msedge", "chromium"])
     except RuntimeError:
         pytest.skip("No supported browser installed in system test environment.")
@@ -776,7 +777,7 @@ def test_compare_screenshots_different(tmp_path):
     assert result["diff_pixel_count"] == 100
     assert result["match_ratio"] == 0.99
     assert result["diff_bounding_box"] == (10, 10, 20, 20)
-    assert os.path.isfile(diff_path)
+    assert Path(diff_path).is_file()
 
 
 # ---------------------------------------------------------------------------

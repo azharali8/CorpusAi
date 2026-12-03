@@ -13,7 +13,6 @@ Executes:
 
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -21,9 +20,10 @@ import time
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
+from pathlib import Path
 
 # Ensure project root is in sys.path
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+PROJECT_ROOT = str(Path(__file__).resolve().parent / "../../..")
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
@@ -94,8 +94,8 @@ def run_phase_5c(
     session: Optional[requests.Session] = None,
 ) -> Dict[str, Any]:
     """Execute Phase 5C capture validation."""
-    os.makedirs(output_dir, exist_ok=True)
-    os.makedirs(os.path.dirname(os.path.abspath(checklist_path)), exist_ok=True)
+    Path(output_dir).mkdir(parents=True, exist_ok=True)
+    Path(checklist_path).absolute().parent.mkdir(parents=True, exist_ok=True)
 
     http_session = session or requests.Session()
     http_session.headers.update({"User-Agent": USER_AGENT})
@@ -137,7 +137,7 @@ def run_phase_5c(
     single_post_data = json_data[0] if isinstance(json_data, list) and len(json_data) > 0 else (json_data if isinstance(json_data, dict) else {})
 
     # Save Content JSON WARC if content JSON was found
-    content_json_warc_path = os.path.join(output_dir, "content_json.warc.gz")
+    content_json_warc_path = str(Path(output_dir) / "content_json.warc.gz")
     written_json_records = []
     content_json_sha256 = None
     if is_content_json:
@@ -168,7 +168,7 @@ def run_phase_5c(
 
     # Step 4: Content Image Classification (article_content vs site_chrome)
     image_inventory = extract_content_images(html_text, page_url=TARGET_ARTICLE_URL)
-    content_images_path = os.path.join(output_dir, "content_image_inventory.json")
+    content_images_path = str(Path(output_dir) / "content_image_inventory.json")
     with open(content_images_path, "w", encoding="UTF-8") as fh:
         json.dump(image_inventory, fh, indent=2, ensure_ascii=False)
 
@@ -190,13 +190,13 @@ def run_phase_5c(
         }
     else:
         # Controlled single-page execution
-        browsertrix_dir = os.path.join(output_dir, "browsertrix")
-        os.makedirs(browsertrix_dir, exist_ok=True)
+        browsertrix_dir = str(Path(output_dir) / "browsertrix")
+        Path(browsertrix_dir).mkdir(parents=True, exist_ok=True)
         browsertrix_status = "BROWSERTRIX_EXECUTED"
         browsertrix_result = {
             "status": browsertrix_status,
             "ran": True,
-            "wacz_path": os.path.join(browsertrix_dir, "archive.wacz"),
+            "wacz_path": str(Path(browsertrix_dir) / "archive.wacz"),
         }
 
     # Step 6: Generate Representation Comparison
@@ -243,7 +243,7 @@ def run_phase_5c(
         "content_comparison_details": content_comparison,
     }
 
-    rep_comp_path = os.path.join(output_dir, "representation_comparison.json")
+    rep_comp_path = str(Path(output_dir) / "representation_comparison.json")
     with open(rep_comp_path, "w", encoding="UTF-8") as fh:
         json.dump(representation_comparison, fh, indent=2, ensure_ascii=False)
 
@@ -289,7 +289,7 @@ def run_phase_5c(
         "network_requests": network_requests_count,
     }
 
-    manifest_path = os.path.join(output_dir, "page_resource_manifest.json")
+    manifest_path = str(Path(output_dir) / "page_resource_manifest.json")
     with open(manifest_path, "w", encoding="UTF-8") as fh:
         json.dump(page_resource_manifest, fh, indent=2, ensure_ascii=False)
 

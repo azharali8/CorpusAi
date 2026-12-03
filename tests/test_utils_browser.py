@@ -10,9 +10,9 @@ Verifies:
 7. Re-export backward compatibility from src.replay.replay_server.
 """
 
-import os
 import sys
 import shutil
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -85,6 +85,46 @@ def test_find_portable_browser_candidate_locations(monkeypatch):
     assert resolved == str(Path(fake_loc).absolute())
 
 
+def test_find_portable_browser_localappdata_chrome_and_edge(monkeypatch, tmp_path):
+    """Discover Chrome or Edge under LOCALAPPDATA when set, preserving Chrome-before-Edge priority."""
+    from pathlib import Path
+    monkeypatch.delenv("CORPUSAI_BROWSER_PATH", raising=False)
+    monkeypatch.setattr(shutil, "which", lambda cmd: None)
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+
+    chrome_exe = tmp_path / "Google" / "Chrome" / "Application" / "chrome.exe"
+    edge_exe = tmp_path / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+    edge_exe.parent.mkdir(parents=True, exist_ok=True)
+    edge_exe.write_bytes(b"")
+
+    monkeypatch.setattr(Path, "is_file", lambda self: self == edge_exe)
+    assert find_portable_browser() == str(edge_exe.absolute())
+
+    chrome_exe.parent.mkdir(parents=True, exist_ok=True)
+    chrome_exe.write_bytes(b"")
+    monkeypatch.setattr(Path, "is_file", lambda self: self in (chrome_exe, edge_exe))
+    assert find_portable_browser() == str(chrome_exe.absolute())
+
+
+def test_find_portable_browser_missing_localappdata(monkeypatch):
+    """When LOCALAPPDATA is unset, no literal %LOCALAPPDATA% path is checked and missing browsers raise."""
+    from pathlib import Path
+    monkeypatch.delenv("CORPUSAI_BROWSER_PATH", raising=False)
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    monkeypatch.setattr(shutil, "which", lambda cmd: None)
+
+    checked = []
+
+    def tracking_is_file(self):
+        checked.append(str(self))
+        return False
+
+    monkeypatch.setattr(Path, "is_file", tracking_is_file)
+    with pytest.raises(RuntimeError, match="No Chromium-compatible browser binary found"):
+        find_portable_browser()
+    assert all("%LOCALAPPDATA%" not in p for p in checked)
+
+
 def test_find_portable_browser_not_found_raises_runtime_error(monkeypatch):
     """When no browser executable exists anywhere, raise RuntimeError with guidance."""
     from pathlib import Path
@@ -152,7 +192,7 @@ def test_compare_screenshots_different_images(tmp_path):
     assert result["total_pixels"] == 2500
     assert result["match_ratio"] == round(1.0 - (100 / 2500.0), 6)
     assert result["diff_bounding_box"] == (20, 20, 30, 30)
-    assert os.path.exists(diff_out)
+    assert Path(diff_out).exists()
 
 
 def test_compare_screenshots_dimension_mismatch(tmp_path):

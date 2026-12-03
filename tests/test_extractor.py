@@ -2,7 +2,7 @@
 Unit tests for Deterministic HTML Extractor (Phase 1).
 """
 
-import os
+from pathlib import Path
 
 import pytest
 
@@ -148,9 +148,7 @@ def test_multiple_empty_elements_css_extraction(extractor):
 
 
 def test_real_raw_html_fixtures(extractor):
-    fixture_path = os.path.join(
-        os.path.dirname(__file__), "..", "data", "raw_html", "page01.html"
-    )
+    fixture_path = Path(__file__).parent.parent / "data" / "raw_html" / "page01.html"
     with open(fixture_path, encoding="UTF-8") as fh:
         html_content = fh.read()
 

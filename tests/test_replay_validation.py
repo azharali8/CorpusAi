@@ -9,8 +9,8 @@ Offline unit tests for Phase 6A:
 - CI workflow file validation ensuring no live network scripts are invoked
 """
 
-import os
 import json
+from pathlib import Path
 
 import yaml
 import pytest
@@ -62,7 +62,7 @@ def test_archive_run_serialization_and_file_io(tmp_path):
     )
 
     run.save_to_json(run_file)
-    assert os.path.exists(run_file)
+    assert Path(run_file).exists()
 
     reloaded = ArchiveRun.load_from_json(run_file)
     assert reloaded.run_id == "run-20261006T120000Z-abcd1234"
@@ -224,7 +224,7 @@ def test_deposit_metadata_missing_fields():
 # ---------------------------------------------------------------------------
 def test_ci_workflow_offline_integrity():
     workflow_path = ".github/workflows/tests.yml"
-    assert os.path.exists(workflow_path), "CI workflow file .github/workflows/tests.yml missing."
+    assert Path(workflow_path).exists(), "CI workflow file .github/workflows/tests.yml missing."
 
     with open(workflow_path, encoding="UTF-8") as fh:
         content = fh.read()

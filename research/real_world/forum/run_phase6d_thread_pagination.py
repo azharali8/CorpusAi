@@ -16,16 +16,16 @@ Target: https://wordpress.org/support/topic/here-has-been-a-critical-error-on-th
 
 import hashlib
 import json
-import os
 import sys
 import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import urljoin, urlparse, urldefrag
 import urllib.request
 import urllib.robotparser
+from pathlib import Path
 
 # Resolve project root
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent.parent.parent)
 sys.path.insert(0, PROJECT_ROOT)
 
 from src.crawling_logic.archive_visit_policy import compute_page_fingerprints, normalize_article_url
@@ -40,10 +40,10 @@ USER_AGENT = "CorpusAI-Research-Validator/1.0 (+https://github.com/CorpusAI; Aca
 MAX_THREAD_PAGES = 5           # Safety ceiling
 MAX_REQUESTS_PER_RUN = 25      # Hard budget
 
-RESULTS_BASE_DIR = os.path.join(PROJECT_ROOT, "results", "forum_validation", "phase6d")
-BASELINE_DIR = os.path.join(RESULTS_BASE_DIR, "baseline")
-INCREMENTAL_DIR = os.path.join(RESULTS_BASE_DIR, "incremental_run")
-CATALOG_PATH = os.path.join(RESULTS_BASE_DIR, "catalog.json")
+RESULTS_BASE_DIR = str(Path(PROJECT_ROOT) / "results" / "forum_validation" / "phase6d")
+BASELINE_DIR = str(Path(RESULTS_BASE_DIR) / "baseline")
+INCREMENTAL_DIR = str(Path(RESULTS_BASE_DIR) / "incremental_run")
+CATALOG_PATH = str(Path(RESULTS_BASE_DIR) / "catalog.json")
 
 
 # ---------------------------------------------------------------------------
@@ -377,7 +377,7 @@ def crawl_thread(
 # ---------------------------------------------------------------------------
 
 def run_phase6d_baseline() -> str:
-    os.makedirs(BASELINE_DIR, exist_ok=True)
+    Path(BASELINE_DIR).mkdir(parents=True, exist_ok=True)
     request_log: List[Dict[str, Any]] = []
 
     print("=" * 80)
@@ -421,7 +421,7 @@ def run_phase6d_baseline() -> str:
         total_post_ids=all_post_ids,
         head_fingerprint=head_fp,
     )
-    thread_state_file = os.path.join(BASELINE_DIR, "thread_state.json")
+    thread_state_file = str(Path(BASELINE_DIR) / "thread_state.json")
     thread_state.save_to_json(thread_state_file)
 
     completed_time = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -452,7 +452,7 @@ def run_phase6d_baseline() -> str:
         head_changed=False,
         manual_review_status="PENDING",
     )
-    manifest_file = os.path.join(BASELINE_DIR, "manifest.json")
+    manifest_file = str(Path(BASELINE_DIR) / "manifest.json")
     inc_run.save_to_json(manifest_file)
 
     # 6. Summary
@@ -479,11 +479,11 @@ def run_phase6d_baseline() -> str:
         "started_at": start_time,
         "completed_at": completed_time,
     }
-    summary_file = os.path.join(BASELINE_DIR, "run_summary.json")
+    summary_file = str(Path(BASELINE_DIR) / "run_summary.json")
     with open(summary_file, "w", encoding="UTF-8") as fh:
         json.dump(summary_data, fh, indent=2)
 
-    req_log_file = os.path.join(BASELINE_DIR, "request_log.json")
+    req_log_file = str(Path(BASELINE_DIR) / "request_log.json")
     with open(req_log_file, "w", encoding="UTF-8") as fh:
         json.dump(request_log, fh, indent=2)
 
@@ -538,7 +538,7 @@ def run_phase6d_baseline() -> str:
 - **Integrity Manifest:** `checksums.sha256`
 """
 
-    report_file = os.path.join(BASELINE_DIR, "thread_report.md")
+    report_file = str(Path(BASELINE_DIR) / "thread_report.md")
     with open(report_file, "w", encoding="UTF-8") as fh:
         fh.write(report_md)
 
@@ -569,7 +569,7 @@ def run_phase6d_baseline() -> str:
         "thread_report.md": report_file,
     }
     checksums_str = generate_sha256_manifest(files_to_hash, base_dir=BASELINE_DIR)
-    checksums_file = os.path.join(BASELINE_DIR, "checksums.sha256")
+    checksums_file = str(Path(BASELINE_DIR) / "checksums.sha256")
     with open(checksums_file, "w", encoding="UTF-8") as fh:
         fh.write(checksums_str)
 
@@ -585,7 +585,7 @@ def run_phase6d_baseline() -> str:
 # ---------------------------------------------------------------------------
 
 def run_phase6d_incremental(baseline_run_id: str) -> str:
-    os.makedirs(INCREMENTAL_DIR, exist_ok=True)
+    Path(INCREMENTAL_DIR).mkdir(parents=True, exist_ok=True)
     request_log: List[Dict[str, Any]] = []
 
     print("\n" + "=" * 80)
@@ -595,7 +595,7 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
     print("=" * 80)
 
     # Load baseline state
-    baseline_state = ThreadState.load_from_json(os.path.join(BASELINE_DIR, "thread_state.json"))
+    baseline_state = ThreadState.load_from_json(str(Path(BASELINE_DIR) / "thread_state.json"))
     baseline_pages_by_url = {p.url: p for p in baseline_state.pages}
     baseline_post_ids = set(baseline_state.total_post_ids)
 
@@ -676,7 +676,7 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
         total_post_ids=current_post_ids,
         head_fingerprint=current_pages[0].unordered_fingerprint if current_pages else "",
     )
-    thread_state_file = os.path.join(INCREMENTAL_DIR, "thread_state.json")
+    thread_state_file = str(Path(INCREMENTAL_DIR) / "thread_state.json")
     thread_state.save_to_json(thread_state_file)
 
     # 4. Diff
@@ -694,7 +694,7 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
         "factual_result": factual_result,
         "page_comparison": page_comparison,
     }
-    diff_file = os.path.join(INCREMENTAL_DIR, "diff.json")
+    diff_file = str(Path(INCREMENTAL_DIR) / "diff.json")
     with open(diff_file, "w", encoding="UTF-8") as fh:
         json.dump(diff_data, fh, indent=2)
 
@@ -726,7 +726,7 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
         head_changed=head_changed,
         manual_review_status="PENDING",
     )
-    manifest_file = os.path.join(INCREMENTAL_DIR, "manifest.json")
+    manifest_file = str(Path(INCREMENTAL_DIR) / "manifest.json")
     inc_run.save_to_json(manifest_file)
 
     # 6. Summary
@@ -750,11 +750,11 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
         "started_at": start_time,
         "completed_at": completed_time,
     }
-    summary_file = os.path.join(INCREMENTAL_DIR, "run_summary.json")
+    summary_file = str(Path(INCREMENTAL_DIR) / "run_summary.json")
     with open(summary_file, "w", encoding="UTF-8") as fh:
         json.dump(summary_data, fh, indent=2)
 
-    req_log_file = os.path.join(INCREMENTAL_DIR, "request_log.json")
+    req_log_file = str(Path(INCREMENTAL_DIR) / "request_log.json")
     with open(req_log_file, "w", encoding="UTF-8") as fh:
         json.dump(request_log, fh, indent=2)
 
@@ -818,7 +818,7 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
 - **Integrity Manifest:** `checksums.sha256`
 """
 
-    report_file = os.path.join(INCREMENTAL_DIR, "thread_report.md")
+    report_file = str(Path(INCREMENTAL_DIR) / "thread_report.md")
     with open(report_file, "w", encoding="UTF-8") as fh:
         fh.write(report_md)
 
@@ -850,7 +850,7 @@ def run_phase6d_incremental(baseline_run_id: str) -> str:
         "thread_report.md": report_file,
     }
     checksums_str = generate_sha256_manifest(files_to_hash, base_dir=INCREMENTAL_DIR)
-    checksums_file = os.path.join(INCREMENTAL_DIR, "checksums.sha256")
+    checksums_file = str(Path(INCREMENTAL_DIR) / "checksums.sha256")
     with open(checksums_file, "w", encoding="UTF-8") as fh:
         fh.write(checksums_str)
 

@@ -13,8 +13,8 @@ Verifies all 10 required test criteria:
 10. HTML filter returns exactly expected records.
 """
 
-import os
 import sys
+from pathlib import Path
 
 import pytest
 from research.archiving.experiments.inspect_warc_records import (
@@ -23,13 +23,11 @@ from research.archiving.experiments.inspect_warc_records import (
     inspect_warc_file,
 )
 
-FIXTURE_PATH = os.path.normpath(
-    os.path.join(os.path.dirname(__file__), "..", "data", "warc", "mixed_content_test.warc")
-)
+FIXTURE_PATH = str(Path(__file__).parent.parent / "data" / "warc" / "mixed_content_test.warc")
 
 
 def test_fixture_exists():
-    assert os.path.isfile(FIXTURE_PATH), f"Fixture not found: {FIXTURE_PATH}"
+    assert Path(FIXTURE_PATH).is_file(), f"Fixture not found: {FIXTURE_PATH}"
 
 
 # 1. HTML detected by MIME type

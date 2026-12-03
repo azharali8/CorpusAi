@@ -12,6 +12,7 @@ Tests cover:
 """
 
 import hashlib
+from pathlib import Path
 
 import pytest
 
@@ -277,15 +278,10 @@ def test_empty_page_stops_traversal():
 # Test 9: Validate real-world baseline artifacts exist
 # ---------------------------------------------------------------------------
 
-import os
 import json
 
-PHASE6D_BASELINE_DIR = os.path.join(
-    os.path.dirname(__file__), "..", "results", "forum_validation", "phase6d", "baseline"
-)
-PHASE6D_INCREMENTAL_DIR = os.path.join(
-    os.path.dirname(__file__), "..", "results", "forum_validation", "phase6d", "incremental_run"
-)
+PHASE6D_BASELINE_DIR = str(Path(__file__).parent.parent / "results" / "forum_validation" / "phase6d" / "baseline")
+PHASE6D_INCREMENTAL_DIR = str(Path(__file__).parent.parent / "results" / "forum_validation" / "phase6d" / "incremental_run")
 
 
 def test_phase6d_baseline_artifacts_present():
@@ -299,13 +295,13 @@ def test_phase6d_baseline_artifacts_present():
         "checksums.sha256",
     ]
     for fname in expected_files:
-        fpath = os.path.join(PHASE6D_BASELINE_DIR, fname)
-        assert os.path.isfile(fpath), f"Missing baseline artifact: {fname}"
+        fpath = str(Path(PHASE6D_BASELINE_DIR) / fname)
+        assert Path(fpath).is_file(), f"Missing baseline artifact: {fname}"
 
 
 def test_phase6d_baseline_thread_state_structure():
     """Baseline thread state must have 2 pages and 19 unique post IDs."""
-    state_file = os.path.join(PHASE6D_BASELINE_DIR, "thread_state.json")
+    state_file = str(Path(PHASE6D_BASELINE_DIR) / "thread_state.json")
     with open(state_file, encoding="UTF-8") as fh:
         data = json.load(fh)
 
@@ -325,7 +321,7 @@ def test_phase6d_baseline_thread_state_structure():
 
 def test_phase6d_baseline_within_request_budget():
     """Baseline run must stay within 25-request budget."""
-    req_log_file = os.path.join(PHASE6D_BASELINE_DIR, "request_log.json")
+    req_log_file = str(Path(PHASE6D_BASELINE_DIR) / "request_log.json")
     with open(req_log_file, encoding="UTF-8") as fh:
         req_log = json.load(fh)
     assert len(req_log) <= 25
@@ -343,13 +339,13 @@ def test_phase6d_incremental_artifacts_present():
         "checksums.sha256",
     ]
     for fname in expected_files:
-        fpath = os.path.join(PHASE6D_INCREMENTAL_DIR, fname)
-        assert os.path.isfile(fpath), f"Missing incremental artifact: {fname}"
+        fpath = str(Path(PHASE6D_INCREMENTAL_DIR) / fname)
+        assert Path(fpath).is_file(), f"Missing incremental artifact: {fname}"
 
 
 def test_phase6d_incremental_diff_structure():
     """Incremental diff must show 2 pages unchanged and a valid factual result."""
-    diff_file = os.path.join(PHASE6D_INCREMENTAL_DIR, "diff.json")
+    diff_file = str(Path(PHASE6D_INCREMENTAL_DIR) / "diff.json")
     with open(diff_file, encoding="UTF-8") as fh:
         diff = json.load(fh)
 
@@ -367,7 +363,7 @@ def test_phase6d_incremental_diff_structure():
 
 def test_phase6d_incremental_within_request_budget():
     """Incremental run must stay within 25-request budget."""
-    req_log_file = os.path.join(PHASE6D_INCREMENTAL_DIR, "request_log.json")
+    req_log_file = str(Path(PHASE6D_INCREMENTAL_DIR) / "request_log.json")
     with open(req_log_file, encoding="UTF-8") as fh:
         req_log = json.load(fh)
     assert len(req_log) <= 25
@@ -375,9 +371,7 @@ def test_phase6d_incremental_within_request_budget():
 
 def test_phase6d_catalog_has_both_runs():
     """Catalog must register both baseline and incremental runs."""
-    catalog_file = os.path.join(
-        os.path.dirname(__file__), "..", "results", "forum_validation", "phase6d", "catalog.json"
-    )
+    catalog_file = Path(__file__).parent.parent / "results" / "forum_validation" / "phase6d" / "catalog.json"
     with open(catalog_file, encoding="UTF-8") as fh:
         catalog = json.load(fh)
 

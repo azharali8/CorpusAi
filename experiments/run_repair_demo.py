@@ -10,10 +10,11 @@ import os
 import sys
 import glob
 import json
+from pathlib import Path
 
 import yaml
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from src.extraction.rule_repair import RuleRepairManager
 from src.extraction.extractor import DeterministicExtractor
@@ -27,7 +28,7 @@ def run_experiment():
     print("=" * 60)
 
     # 1. Load baseline configuration
-    config_path = os.path.join(os.path.dirname(__file__), "..", "config", "selectors.yaml")
+    config_path = str(Path(__file__).resolve().parent.parent / "config" / "selectors.yaml")
     with open(config_path, encoding="UTF-8") as fh:
         baseline_config = yaml.safe_load(fh)
 
@@ -39,8 +40,8 @@ def run_experiment():
         print(f"  {field:<8} -> {sel}")
 
     # 2. Load modified HTML fixtures
-    mod_dir = os.path.join(os.path.dirname(__file__), "..", "data", "modified_html")
-    html_files = sorted(glob.glob(os.path.join(mod_dir, "*.html")))
+    mod_dir = str(Path(__file__).resolve().parent.parent / "data" / "modified_html")
+    html_files = sorted(glob.glob(str(Path(mod_dir) / "*.html")))
     html_samples = []
     for p in html_files:
         with open(p, encoding="UTF-8") as fh:
@@ -116,7 +117,7 @@ def run_experiment():
         "repaired_config_sample": repaired_config["selectors"],
     }
 
-    results_path = os.path.join(os.path.dirname(__file__), "..", "results", "repair_experiment.json")
+    results_path = str(Path(__file__).resolve().parent.parent / "results" / "repair_experiment.json")
     with open(results_path, "w", encoding="UTF-8") as fh:
         json.dump(result_artifact, fh, indent=2)
 
